@@ -1,0 +1,44 @@
+namespace GlutenSizTakip.Entities.Enums;
+
+/// <summary>
+/// Enum değerlerini ekranda gösterilecek Türkçe metne çevirir.
+/// Örnek: SemptomTipi.KarinAgrisi.Metin() → "Karın ağrısı"
+/// </summary>
+public static class EnumMetinleri
+{
+    public static string Metin(this GlutenDurumu durum) => durum switch
+    {
+        GlutenDurumu.Glutensiz => "Glutensiz",
+        GlutenDurumu.Riskli => "Riskli",
+        GlutenDurumu.GlutenIcerir => "Gluten içerir",
+        _ => "Bilinmiyor"
+    };
+
+    public static string Metin(this OgunTipi tip) => tip switch
+    {
+        OgunTipi.Kahvalti => "Kahvaltı",
+        OgunTipi.OgleYemegi => "Öğle yemeği",
+        OgunTipi.AksamYemegi => "Akşam yemeği",
+        _ => "Ara öğün"
+    };
+
+    public static string Metin(this SemptomTipi tip) => tip switch
+    {
+        SemptomTipi.Siskinlik => "Şişkinlik",
+        SemptomTipi.KarinAgrisi => "Karın ağrısı",
+        SemptomTipi.Ishal => "İshal",
+        SemptomTipi.Kabizlik => "Kabızlık",
+        SemptomTipi.Yorgunluk => "Yorgunluk",
+        SemptomTipi.BasAgrisi => "Baş ağrısı",
+        SemptomTipi.Bulanti => "Bulantı",
+        SemptomTipi.CiltDokuntusu => "Cilt döküntüsü",
+        _ => "Diğer"
+    };
+
+    public static string Metin(this TahlilSonucDurumu durum) => durum switch
+    {
+        TahlilSonucDurumu.Dusuk => "Düşük",
+        TahlilSonucDurumu.Yuksek => "Yüksek",
+        _ => "Normal"
+    };
+}
