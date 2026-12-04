@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GlutenSizTakip.Business/GlutenSizTakip.Business.csproj" />
+    <Project Path="src/GlutenSizTakip.DataAccess/GlutenSizTakip.DataAccess.csproj" />
+    <Project Path="src/GlutenSizTakip.Entities/GlutenSizTakip.Entities.csproj" />
+    <Project Path="src/GlutenSizTakip.UI/GlutenSizTakip.UI.csproj" />
+  </Folder>
+</Solution>
