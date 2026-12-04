@@ -490,3 +490,7 @@ $RECYCLE.BIN/
 appsettings.local.json
 *.local.json
 
+
+# Kisisel rapor notlari (repoya yuklenmez, rapor yazilirken kullanilir)
+docs/rapor-notlari.md
+
