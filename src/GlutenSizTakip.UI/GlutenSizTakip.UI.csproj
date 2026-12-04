@@ -1,4 +1,4 @@
-﻿bi dk<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,6 +12,11 @@
 
   <ItemGroup>
     <PackageReference Include="DevExpress.Win.Design" Version="26.1.*" />
+  </ItemGroup>
+
+  <!-- Gizli ayar dosyası (GitHub'a yüklenmez) varsa programın yanına kopyalanır. -->
+  <ItemGroup>
+    <None Include="appsettings.local.json" Condition="Exists('appsettings.local.json')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

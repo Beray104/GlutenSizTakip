@@ -71,7 +71,7 @@ public class TahlilKaydi : KayitBase, IRaporlanabilir
         TahlilSonucDurumu.Normal;
 
     public override string OzetGetir() =>
-        $"{TestAdi}: {Deger} {Birim} (ref. {RefAlt}-{RefUst}) → {Durum.Metin()}";
+        $"{TestAdi}: {Deger:0.###} {Birim} (ref. {RefAlt:0.###}-{RefUst:0.###}) → {Durum.Metin()}";
 
     public string RaporBolumu => "Tahliller";
 

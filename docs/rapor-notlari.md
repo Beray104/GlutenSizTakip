@@ -7,6 +7,7 @@ Yazılı rapor için geliştirme sırasında tutulan notlar.
 |---|---|
 | 04.12.2026 | Proje iskeleti (4 katmanlı solution, .gitignore, README) Claude yardımıyla oluşturuldu. |
 | 04.12.2026 | Entity sınıfları (KayitBase, OgunKaydi, SemptomKaydi, TahlilKaydi, Urun, DogrulamaHatasi) Claude yardımıyla tasarlandı. |
+| 04.12.2026 | DataAccess katmanı (GlutenSizContext, tablo ayarları, IRepository&lt;T&gt; / Repository&lt;T&gt;, ilk migration) Claude yardımıyla yazıldı. |
 
 ## Karşılaşılan zorluklar ve çözümler
 | Tarih | Sorun | Çözüm |
