@@ -31,6 +31,13 @@ public class OgunKaydi : KayitBase, IRaporlanabilir
     /// <summary>Bu öğünden sonra kaydedilen semptomlar (bire-çok ilişki).</summary>
     public List<SemptomKaydi> Semptomlar { get; set; } = new();
 
+    public override void ZorunluAlanlariKontrolEt()
+    {
+        base.ZorunluAlanlariKontrolEt();
+        if (string.IsNullOrWhiteSpace(Aciklama))
+            throw new DogrulamaHatasi(nameof(Aciklama), "Öğün açıklaması boş bırakılamaz.");
+    }
+
     public override string OzetGetir()
     {
         string kaza = GlutenKazasi ? " ⚠ Gluten kazası" : "";

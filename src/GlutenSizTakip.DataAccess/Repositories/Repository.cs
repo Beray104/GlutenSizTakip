@@ -21,11 +21,17 @@ public class Repository<T> : IRepository<T> where T : class, IEntity
     /// <summary>Yeni bir veritabanı bağlantısı (context) oluşturur.</summary>
     protected virtual GlutenSizContext ContextOlustur() => new();
 
+    /// <summary>
+    /// Okuma işlemlerinin başladığı temel sorgu. Alt sınıflar override ederek
+    /// ilişkili tabloları da (Include) getirebilir. Bkz. SemptomRepository.
+    /// </summary>
+    protected virtual IQueryable<T> Sorgu(GlutenSizContext db) => db.Set<T>().AsNoTracking();
+
     public virtual List<T> Listele(Expression<Func<T, bool>>? filtre = null)
     {
         return Calistir(db =>
         {
-            IQueryable<T> sorgu = db.Set<T>().AsNoTracking();
+            IQueryable<T> sorgu = Sorgu(db);
             if (filtre != null)
                 sorgu = sorgu.Where(filtre);
             return sorgu.ToList();
@@ -33,7 +39,7 @@ public class Repository<T> : IRepository<T> where T : class, IEntity
     }
 
     public virtual T? GetirId(int id) =>
-        Calistir(db => db.Set<T>().AsNoTracking().FirstOrDefault(k => k.Id == id));
+        Calistir(db => Sorgu(db).FirstOrDefault(k => k.Id == id));
 
     public virtual bool VarMi(Expression<Func<T, bool>> kosul) =>
         Calistir(db => db.Set<T>().Any(kosul));

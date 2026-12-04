@@ -52,6 +52,15 @@ public class Urun : IEntity
 
     public DateTime EklenmeTarihi { get; set; } = DateTime.Now;
 
+    /// <summary>Hiç atanmamış zorunlu alanları (barkod, ad) kaydetmeden önce yakalar.</summary>
+    public void ZorunluAlanlariKontrolEt()
+    {
+        if (string.IsNullOrEmpty(Barkod))
+            throw new DogrulamaHatasi(nameof(Barkod), "Barkod girilmelidir.");
+        if (string.IsNullOrEmpty(Ad))
+            throw new DogrulamaHatasi(nameof(Ad), "Ürün adı girilmelidir.");
+    }
+
     public override string ToString() =>
         string.IsNullOrWhiteSpace(Marka) ? $"{Ad} – {GlutenDurumu.Metin()}" : $"{Marka} {Ad} – {GlutenDurumu.Metin()}";
 }

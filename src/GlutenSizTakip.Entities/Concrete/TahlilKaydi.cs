@@ -70,6 +70,13 @@ public class TahlilKaydi : KayitBase, IRaporlanabilir
         Deger > RefUst ? TahlilSonucDurumu.Yuksek :
         TahlilSonucDurumu.Normal;
 
+    public override void ZorunluAlanlariKontrolEt()
+    {
+        base.ZorunluAlanlariKontrolEt();
+        if (string.IsNullOrWhiteSpace(TestAdi))
+            throw new DogrulamaHatasi(nameof(TestAdi), "Test adı boş bırakılamaz.");
+    }
+
     public override string OzetGetir() =>
         $"{TestAdi}: {Deger:0.###} {Birim} (ref. {RefAlt:0.###}-{RefUst:0.###}) → {Durum.Metin()}";
 

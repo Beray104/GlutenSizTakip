@@ -43,5 +43,16 @@ public abstract class KayitBase : IEntity
     /// </summary>
     public abstract string OzetGetir();
 
+    /// <summary>
+    /// Property'ler sadece değer atanınca kontrol edilir; hiç atanmamış zorunlu alanı
+    /// yakalamak için kaydetmeden önce bu metot çağrılır. Alt sınıflar kendi
+    /// zorunlu alanlarını eklemek için override eder.
+    /// </summary>
+    public virtual void ZorunluAlanlariKontrolEt()
+    {
+        if (Tarih == default)
+            throw new DogrulamaHatasi(nameof(Tarih), "Kayıt tarihi girilmelidir.");
+    }
+
     public override string ToString() => $"{Tarih:dd.MM.yyyy HH:mm} - {OzetGetir()}";
 }
