@@ -1,0 +1,26 @@
+using DevExpress.Images;
+using DevExpress.Utils.Svg;
+
+namespace GlutenSizTakip.UI.Ortak;
+
+/// <summary>
+/// DevExpress'in hazır SVG ikon kütüphanesinden kullandığımız ikonlar.
+/// Hepsi tek yerde olduğu için ikon değiştirmek kolay.
+/// </summary>
+public static class Ikonlar
+{
+    public const string Ekle = "svgimages/icon%20builder/actions_add.svg";
+    public const string Duzenle = "svgimages/icon%20builder/actions_edit.svg";
+    public const string Sil = "svgimages/icon%20builder/actions_delete.svg";
+    public const string Yenile = "svgimages/icon%20builder/actions_refresh.svg";
+    public const string Ogun = "svgimages/icon%20builder/travel_restaurant.svg";
+    public const string Takvim = "svgimages/scheduling/calendar.svg";
+    public const string Uyari = "svgimages/status/warning.svg";
+
+    /// <summary>İkonu yükler; bulunamazsa null döner (düğme ikonsuz görünür, uygulama çökmez).</summary>
+    public static SvgImage? Getir(string yol)
+    {
+        try { return ImageResourceCache.Default.GetSvgImage(yol); }
+        catch { return null; }
+    }
+}

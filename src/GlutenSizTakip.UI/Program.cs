@@ -1,15 +1,40 @@
-﻿namespace GlutenSizTakip.UI;
-internal static class Program {
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
+﻿using System.Globalization;
+using GlutenSizTakip.Business.Servisler;
+using GlutenSizTakip.UI.Ortak;
+
+namespace GlutenSizTakip.UI;
+
+internal static class Program
+{
+    /// <summary>Uygulamanın başlangıç noktası.</summary>
     [STAThread]
-    static void Main() {
-        // To customize application configuration such as set high DPI settings or default font,
-        // see https://aka.ms/applicationconfiguration.
+    static void Main()
+    {
         ApplicationConfiguration.Initialize();
 
+        // Tarih ve sayılar Türkçe biçimde görünsün (05.12.2026, 12,5 gibi).
+        var turkce = new CultureInfo("tr-TR");
+        CultureInfo.DefaultThreadCurrentCulture = turkce;
+        CultureInfo.DefaultThreadCurrentUICulture = turkce;
+        Thread.CurrentThread.CurrentCulture = turkce;
+        Thread.CurrentThread.CurrentUICulture = turkce;
+        DevExpress.XtraGrid.Localization.GridLocalizer.Active = new TurkceGridYazilari();
 
-        Application.Run(new Form1());
+        // Beklenmeyen bir hata uygulamayı kapatmasın, kullanıcıya mesaj olarak gösterilsin.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => Mesaj.Hata(e.Exception);
+
+        // Veritabanı yoksa oluştur, eksik tablolar varsa ekle.
+        try
+        {
+            VeritabaniServisi.Hazirla();
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+            return;
+        }
+
+        Application.Run(new AnaForm());
     }
 }

@@ -14,7 +14,9 @@ public static class UygulamaAyarlari
     public const string DosyaAdi = "appsettings.local.json";
 
     private const string VarsayilanBaglanti =
-        @"Server=(localdb)\MSSQLLocalDB;Database=GlutenSizTakipDb;Trusted_Connection=True;TrustServerCertificate=True";
+        @"Server=(localdb)\MSSQLLocalDB;Database=GlutenSizTakipDb;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=60";
+    // Connect Timeout=60: LocalDB bir süre kullanılmayınca kendini kapatır; ilk bağlantıda
+    // yeniden açılması 15 saniyeden (varsayılan bekleme süresi) uzun sürebilir.
 
     // Lazy: dosya ilk ihtiyaç duyulduğunda bir kez okunur.
     private static readonly Lazy<Dictionary<string, string>> _degerler = new(DosyadanOku);

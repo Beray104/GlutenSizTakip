@@ -1,0 +1,151 @@
+using System.ComponentModel;
+using DevExpress.XtraBars;
+using DevExpress.XtraBars.Ribbon;
+using DevExpress.XtraEditors;
+using GlutenSizTakip.Business.Servisler;
+using GlutenSizTakip.UI.Moduller;
+using GlutenSizTakip.UI.Ortak;
+
+namespace GlutenSizTakip.UI;
+
+/// <summary>
+/// Uygulamanın ana penceresi: üstte Ribbon menü, ortada açık modül, altta durum çubuğu.
+/// Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
+/// </summary>
+[DesignerCategory("Code")]
+public class AnaForm : RibbonForm
+{
+    private readonly RibbonControl _ribbon = new();
+    private readonly RibbonStatusBar _durumCubugu = new();
+    private readonly PanelControl _modulPaneli = new();
+
+    private BarButtonItem _btnYeni = null!;
+    private BarButtonItem _btnDuzenle = null!;
+    private BarButtonItem _btnSil = null!;
+    private BarStaticItem _lblKazasizSeri = null!;
+
+    private readonly OgunServisi _ogunServisi = new();
+    private ModulBase? _aktifModul;
+
+    public AnaForm()
+    {
+        ArayuzuOlustur();
+        Load += (_, _) => ModulAc(new OgunGunluguModul());
+    }
+
+    private void ArayuzuOlustur()
+    {
+        Text = "GlutenSiz Takip";
+        Size = new Size(1200, 760);
+        MinimumSize = new Size(900, 600);
+        StartPosition = FormStartPosition.CenterScreen;
+
+        // --- Ribbon: Ana Sayfa sekmesi ---
+        _ribbon.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
+        _ribbon.ToolbarLocation = RibbonQuickAccessToolbarLocation.Hidden;
+        var sayfa = new RibbonPage("Ana Sayfa");
+        _ribbon.Pages.Add(sayfa);
+
+        // Modüller grubu: her düğme bir ekran açar.
+        var grpModuller = new RibbonPageGroup("Modüller") { AllowTextClipping = false };
+        grpModuller.ItemLinks.Add(Dugme("Öğün Günlüğü", Ikonlar.Ogun, () => ModulAc(new OgunGunluguModul()), buyuk: true));
+        sayfa.Groups.Add(grpModuller);
+
+        // Kayıt grubu: açık modüle göre çalışır (ICrudModul).
+        var grpKayit = new RibbonPageGroup("Kayıt") { AllowTextClipping = false };
+        _btnYeni = Dugme("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit(), buyuk: true);
+        _btnDuzenle = Dugme("Düzenle", Ikonlar.Duzenle, () => (_aktifModul as ICrudModul)?.SeciliyiDuzenle());
+        _btnSil = Dugme("Sil", Ikonlar.Sil, () => (_aktifModul as ICrudModul)?.SeciliyiSil());
+        grpKayit.ItemLinks.Add(_btnYeni);
+        grpKayit.ItemLinks.Add(_btnDuzenle);
+        grpKayit.ItemLinks.Add(_btnSil);
+        grpKayit.ItemLinks.Add(Dugme("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile()), beginGroup: true);
+        sayfa.Groups.Add(grpKayit);
+
+        // Görünüm grubu: DevExpress tema seçici (açık/koyu tema vb.).
+        var grpGorunum = new RibbonPageGroup("Görünüm");
+        var temaSecici = new SkinDropDownButtonItem();
+        _ribbon.Items.Add(temaSecici);
+        grpGorunum.ItemLinks.Add(temaSecici);
+        sayfa.Groups.Add(grpGorunum);
+
+        // --- Durum çubuğu ---
+        _lblKazasizSeri = new BarStaticItem();
+        _ribbon.Items.Add(_lblKazasizSeri);
+        _durumCubugu.Ribbon = _ribbon;
+        _durumCubugu.ItemLinks.Add(_lblKazasizSeri);
+
+        // --- Modül paneli ---
+        _modulPaneli.Dock = DockStyle.Fill;
+        _modulPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+
+        // Sıra önemli: önce doldurulan panel, sonra üst ve alt çubuklar eklenir.
+        Controls.Add(_modulPaneli);
+        Controls.Add(_durumCubugu);
+        Controls.Add(_ribbon);
+        Ribbon = _ribbon;
+        StatusBar = _durumCubugu;
+    }
+
+    /// <summary>Ribbon'a eklenecek bir düğme oluşturur.</summary>
+    private BarButtonItem Dugme(string metin, string svgResim, Action tiklaninca, bool buyuk = false)
+    {
+        var dugme = new BarButtonItem(_ribbon.Manager, metin)
+        {
+            RibbonStyle = buyuk ? RibbonItemStyles.Large : RibbonItemStyles.SmallWithText
+        };
+        dugme.ImageOptions.SvgImage = Ikonlar.Getir(svgResim);
+        dugme.ItemClick += (_, _) =>
+        {
+            try { tiklaninca(); }
+            catch (Exception ex) { Mesaj.Hata(ex); }
+        };
+        return dugme;
+    }
+
+    /// <summary>Verilen modülü ortadaki panele yükler, eskisini kapatır.</summary>
+    private void ModulAc(ModulBase modul)
+    {
+        try
+        {
+            _modulPaneli.SuspendLayout();
+            if (_aktifModul != null)
+            {
+                _aktifModul.VeriDegisti -= Modul_VeriDegisti;
+                _modulPaneli.Controls.Remove(_aktifModul);
+                _aktifModul.Dispose();
+            }
+
+            _aktifModul = modul;
+            modul.VeriDegisti += Modul_VeriDegisti;
+            _modulPaneli.Controls.Add(modul);
+            _modulPaneli.ResumeLayout();
+
+            Text = $"GlutenSiz Takip – {modul.Baslik}";
+            bool crud = modul is ICrudModul;
+            _btnYeni.Enabled = _btnDuzenle.Enabled = _btnSil.Enabled = crud;
+
+            modul.Yenile();
+            DurumCubugunuGuncelle();
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+        }
+    }
+
+    private void Modul_VeriDegisti(object? sender, EventArgs e) => DurumCubugunuGuncelle();
+
+    private void DurumCubugunuGuncelle()
+    {
+        try
+        {
+            int seri = _ogunServisi.KazasizGunSerisi();
+            _lblKazasizSeri.Caption = $"🌾 Kazasız gün serisi: {seri} gün";
+        }
+        catch
+        {
+            _lblKazasizSeri.Caption = "Kazasız gün serisi hesaplanamadı";
+        }
+    }
+}
