@@ -50,6 +50,7 @@ public class AnaForm : RibbonForm
         var grpModuller = new RibbonPageGroup("Modüller") { AllowTextClipping = false };
         grpModuller.ItemLinks.Add(Dugme("Öğün Günlüğü", Ikonlar.Ogun, () => ModulAc(new OgunGunluguModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Semptomlar", Ikonlar.Semptom, () => ModulAc(new SemptomTakibiModul()), buyuk: true));
+        grpModuller.ItemLinks.Add(Dugme("Tahliller", Ikonlar.Tahlil, () => ModulAc(new TahlilTakibiModul()), buyuk: true));
         sayfa.Groups.Add(grpModuller);
 
         // Kayıt grubu: açık modüle göre çalışır (ICrudModul).

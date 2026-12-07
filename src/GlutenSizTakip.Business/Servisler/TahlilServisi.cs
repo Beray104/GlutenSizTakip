@@ -7,6 +7,27 @@ namespace GlutenSizTakip.Business.Servisler;
 
 public class TahlilServisi : KayitServisiBase<TahlilKaydi>
 {
+    /// <summary>
+    /// Çölyak takibinde sık istenen tahliller ve yaygın birimleri (yeni kayıtta öneri olarak).
+    /// Referans aralığı bilerek verilmez: laboratuvarlar farklı aralık kullanır,
+    /// kullanıcı kendi sonuç kağıdındaki aralığı girer.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> YayginTestler = new Dictionary<string, string>
+    {
+        ["tTG-IgA"] = "U/mL",
+        ["Toplam IgA"] = "mg/dL",
+        ["EMA-IgA"] = "titre",
+        ["Ferritin"] = "ng/mL",
+        ["Demir"] = "µg/dL",
+        ["Hemoglobin"] = "g/dL",
+        ["B12 vitamini"] = "pg/mL",
+        ["Folik asit"] = "ng/mL",
+        ["D vitamini (25-OH)"] = "ng/mL",
+        ["Kalsiyum"] = "mg/dL",
+        ["ALT"] = "U/L",
+        ["TSH"] = "mIU/L"
+    };
+
     public TahlilServisi() : this(new Repository<TahlilKaydi>()) { }
 
     public TahlilServisi(IRepository<TahlilKaydi> repo) : base(repo) { }
