@@ -35,6 +35,13 @@ public static class EnumMetinleri
         _ => "Diğer"
     };
 
+    public static string Metin(this UrunKaynagi kaynak) => kaynak switch
+    {
+        UrunKaynagi.OpenFoodFacts => "Open Food Facts",
+        UrunKaynagi.YapayZeka => "Yapay zekâ",
+        _ => "Elle girildi"
+    };
+
     public static string Metin(this TahlilSonucDurumu durum) => durum switch
     {
         TahlilSonucDurumu.Dusuk => "Düşük",

@@ -48,6 +48,7 @@ public class AnaForm : RibbonForm
 
         // Modüller grubu: her düğme bir ekran açar.
         var grpModuller = new RibbonPageGroup("Modüller") { AllowTextClipping = false };
+        grpModuller.ItemLinks.Add(Dugme("Ürün Kontrol", Ikonlar.Barkod, () => ModulAc(new UrunKontrolModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Öğün Günlüğü", Ikonlar.Ogun, () => ModulAc(new OgunGunluguModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Semptomlar", Ikonlar.Semptom, () => ModulAc(new SemptomTakibiModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Tahliller", Ikonlar.Tahlil, () => ModulAc(new TahlilTakibiModul()), buyuk: true));

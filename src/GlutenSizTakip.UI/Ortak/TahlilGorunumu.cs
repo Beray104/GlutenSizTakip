@@ -9,7 +9,8 @@ namespace GlutenSizTakip.UI.Ortak;
 /// </summary>
 public static class TahlilGorunumu
 {
-    private static readonly Color Yesil = Color.FromArgb(40, 160, 70);
+    /// <summary>"Olumlu" durumların yeşili (normal tahlil, glutensiz ürün).</summary>
+    public static readonly Color Yesil = Color.FromArgb(40, 160, 70);
 
     public static string DurumMetni(TahlilSonucDurumu durum) => durum switch
     {

@@ -1,0 +1,338 @@
+using DevExpress.LookAndFeel;
+using DevExpress.Utils;
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
+using GlutenSizTakip.Business.Servisler;
+using GlutenSizTakip.Entities.Concrete;
+using GlutenSizTakip.Entities.Enums;
+using GlutenSizTakip.UI.Formlar;
+using GlutenSizTakip.UI.Ortak;
+
+namespace GlutenSizTakip.UI.Moduller;
+
+/// <summary>
+/// Ürün Kontrol ekranı: üstte barkod sorgulama ve sonuç kartı, altta kayıtlı ürünler.
+/// Barkod okuyucular klavye gibi çalışıp sonunda Enter gönderdiği için,
+/// okuyucuyla okutmak da elle yazıp Enter'a basmak da aynı sorguyu başlatır.
+/// </summary>
+public class UrunKontrolModul : ModulBase, ICrudModul
+{
+    private readonly UrunServisi _servis = new();
+
+    private readonly TextEdit _txtBarkod = new();
+    private readonly LabelControl _lblDurum = new();
+    private readonly LabelControl _lblBilgi = new();
+    private readonly SimpleButton _btnKartIslemi = new() { Size = new Size(120, 32), Visible = false };
+
+    private readonly GridControl _grid = new();
+    private readonly GridView _gridView;
+
+    /// <summary>Son sorgunun sonucu: bulunan ürün veya bulunamayan barkod.</summary>
+    private Urun? _bulunanUrun;
+    private string? _bulunamayanBarkod;
+
+    public override string Baslik => "Ürün Kontrol";
+
+    public UrunKontrolModul()
+    {
+        _gridView = Tablo.Hazirla(_grid, "Ürün adı, marka veya barkodla ara...", SeciliyiDuzenle, SeciliyiSil);
+        TabloyuHazirla();
+
+        Controls.Add(_grid);
+        Controls.Add(SorguPaneliOlustur());
+    }
+
+    private Control SorguPaneliOlustur()
+    {
+        var panel = new PanelControl { Dock = DockStyle.Top, Height = 160 };
+
+        // 1. satır: barkod kutusu + Sorgula
+        _txtBarkod.Width = 260;
+        _txtBarkod.Properties.MaxLength = 14;
+        _txtBarkod.Properties.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 13f);
+        _txtBarkod.Properties.NullValuePrompt = "Barkodu okutun veya yazın";
+        _txtBarkod.KeyPress += (_, e) => { if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar)) e.Handled = true; };
+        _txtBarkod.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Enter) return;
+            e.SuppressKeyPress = true;
+            Sorgula();
+        };
+
+        var btnSorgula = new SimpleButton { Text = "Sorgula", Size = new Size(110, 32) };
+        btnSorgula.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Barkod);
+        btnSorgula.ImageOptions.SvgImageSize = new Size(20, 20);
+        btnSorgula.Click += (_, _) => Sorgula();
+
+        var ustSatir = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(4, 6, 0, 0) };
+        ustSatir.Controls.AddRange(new Control[]
+        {
+            new LabelControl { Text = "Barkod:", Padding = new Padding(0, 8, 4, 0), AutoSizeMode = LabelAutoSizeMode.Horizontal },
+            _txtBarkod, btnSorgula
+        });
+
+        // 2. satır: sonuç kartı (büyük renkli durum + ürün bilgisi + Ekle/Düzenle düğmesi)
+        _lblDurum.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 16f, FontStyle.Bold);
+        _lblDurum.Dock = DockStyle.Fill;
+        _lblDurum.AutoSizeMode = LabelAutoSizeMode.None;
+        _lblDurum.Appearance.TextOptions.VAlignment = VertAlignment.Top;
+        _lblDurum.Padding = new Padding(8, 4, 0, 0);
+        _lblBilgi.Dock = DockStyle.Fill;
+        _lblBilgi.AutoSizeMode = LabelAutoSizeMode.None;
+        _lblBilgi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+        _lblBilgi.Appearance.TextOptions.VAlignment = VertAlignment.Top;
+        _lblBilgi.Padding = new Padding(0, 6, 0, 0);
+        _btnKartIslemi.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        _btnKartIslemi.Click += (_, _) => KartIsleminiYap();
+
+        // Kart: solda büyük durum yazısı, sağda ürün bilgisi ve altında Ekle/Düzenle düğmesi.
+        var kart = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
+        kart.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
+        kart.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        kart.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        kart.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        kart.Controls.Add(_lblDurum, 0, 0);
+        kart.SetRowSpan(_lblDurum, 2);
+        kart.Controls.Add(_lblBilgi, 1, 0);
+        kart.Controls.Add(_btnKartIslemi, 1, 1);
+
+        var duzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        duzen.Controls.Add(ustSatir, 0, 0);
+        duzen.Controls.Add(kart, 0, 1);
+
+        panel.Controls.Add(duzen);
+        return panel;
+    }
+
+    private void TabloyuHazirla()
+    {
+        _gridView.Columns.AddRange(new[]
+        {
+            Tablo.Sutun(nameof(Urun.Barkod), "Barkod", 120),
+            Tablo.Sutun(nameof(Urun.Ad), "Ürün", 220),
+            Tablo.Sutun(nameof(Urun.Marka), "Marka", 130),
+            Tablo.Sutun(nameof(Urun.GlutenDurumu), "Gluten durumu", 130),
+            Tablo.Sutun(nameof(Urun.Kaynak), "Kaynak", 120),
+            Tablo.Sutun(nameof(Urun.EklenmeTarihi), "Eklenme", 120)
+        });
+
+        var barkod = _gridView.Columns[nameof(Urun.Barkod)];
+        barkod.Summary.Add(DevExpress.Data.SummaryItemType.Count, barkod.FieldName, "{0} ürün");
+        var eklenme = _gridView.Columns[nameof(Urun.EklenmeTarihi)];
+        eklenme.DisplayFormat.FormatType = FormatType.DateTime;
+        eklenme.DisplayFormat.FormatString = "dd.MM.yyyy";
+        _gridView.Columns[nameof(Urun.Ad)].SortOrder = DevExpress.Data.ColumnSortOrder.Ascending;
+
+        _gridView.CustomColumnDisplayText += (_, e) =>
+        {
+            if (e.Value is GlutenDurumu durum)
+                e.DisplayText = UrunGorunumu.DurumMetni(durum);
+            else if (e.Value is UrunKaynagi kaynak)
+                e.DisplayText = kaynak.Metin();
+        };
+
+        _gridView.RowCellStyle += (_, e) =>
+        {
+            if (e.Column.FieldName == nameof(Urun.GlutenDurumu) && _gridView.GetRow(e.RowHandle) is Urun u)
+            {
+                e.Appearance.ForeColor = UrunGorunumu.DurumRengi(u.GlutenDurumu);
+                e.Appearance.FontStyleDelta = FontStyle.Bold;
+            }
+        };
+    }
+
+    public override void Yenile()
+    {
+        try
+        {
+            int? seciliId = (_gridView.GetFocusedRow() as Urun)?.Id;
+            List<Urun> urunler = _servis.Listele();
+            _grid.DataSource = urunler;
+            _gridView.BestFitColumns();
+            if (seciliId is int id)
+                SatiriSec(id);
+
+            // Sorgu yapılmadıysa kartta genel özet görünsün.
+            if (_bulunanUrun == null && _bulunamayanBarkod == null)
+                OzetiGoster(urunler);
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+        }
+    }
+
+    private void OzetiGoster(List<Urun> urunler)
+    {
+        _lblDurum.Text = "Barkod sorgula";
+        _lblDurum.Appearance.ForeColor = DXSkinColors.ForeColors.ControlText;
+        int Say(GlutenDurumu d) => urunler.Count(u => u.GlutenDurumu == d);
+        _lblBilgi.Text = urunler.Count == 0
+            ? "Henüz kayıtlı ürün yok. Barkodu okutun; ürün kayıtlı değilse buradan ekleyebilirsiniz."
+            : $"Kayıtlı {urunler.Count} ürün: {Say(GlutenDurumu.Glutensiz)} glutensiz · {Say(GlutenDurumu.Riskli)} riskli · " +
+              $"{Say(GlutenDurumu.GlutenIcerir)} gluten içerir · {Say(GlutenDurumu.Bilinmiyor)} bilinmiyor";
+        _btnKartIslemi.Visible = false;
+    }
+
+    /// <summary>Barkodu yerel veritabanında arar ve sonucu kartta gösterir.</summary>
+    private void Sorgula()
+    {
+        string barkod = _txtBarkod.Text.Trim();
+        if (barkod.Length is < 8 or > 14)
+        {
+            Mesaj.Uyari("Barkod 8–14 haneli olmalıdır.");
+            _txtBarkod.Focus();
+            return;
+        }
+
+        try
+        {
+            _bulunanUrun = _servis.GetirBarkod(barkod);
+            _bulunamayanBarkod = _bulunanUrun == null ? barkod : null;
+
+            if (_bulunanUrun != null)
+                BulunanUrunuGoster(_bulunanUrun);
+            else
+                BulunamadiGoster(barkod);
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+        }
+        finally
+        {
+            // Sonraki okutma eski barkodun üzerine yazsın.
+            _txtBarkod.Focus();
+            _txtBarkod.SelectAll();
+        }
+    }
+
+    private void BulunanUrunuGoster(Urun urun)
+    {
+        _lblDurum.Text = UrunGorunumu.DurumMetni(urun.GlutenDurumu);
+        _lblDurum.Appearance.ForeColor = UrunGorunumu.DurumRengi(urun.GlutenDurumu);
+
+        string ad = string.IsNullOrWhiteSpace(urun.Marka) ? urun.Ad : $"{urun.Marka} – {urun.Ad}";
+        string uyari = urun.GlutenDurumu switch
+        {
+            GlutenDurumu.Riskli => "Çapraz bulaşma riski olabilir; etiketi kontrol edin.",
+            GlutenDurumu.Bilinmiyor => "Gluten durumu henüz belirlenmemiş; etiketi kontrol edip güncelleyin.",
+            _ => ""
+        };
+        _lblBilgi.Text = $"{ad}\nBarkod: {urun.Barkod} · Kaynak: {urun.Kaynak.Metin()}\n{uyari}".TrimEnd();
+
+        _btnKartIslemi.Text = "Düzenle";
+        _btnKartIslemi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Duzenle);
+        _btnKartIslemi.ImageOptions.SvgImageSize = new Size(16, 16);
+        _btnKartIslemi.Visible = true;
+
+        SatiriSec(urun.Id);
+    }
+
+    private void BulunamadiGoster(string barkod)
+    {
+        _lblDurum.Text = "Kayıtlı değil";
+        _lblDurum.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        _lblBilgi.Text = $"{barkod} barkodlu ürün kayıtlı ürünlerde yok.\n" +
+                         "Etiketi kontrol edip ürünü ekleyebilirsiniz.";
+
+        _btnKartIslemi.Text = "Ürünü ekle";
+        _btnKartIslemi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekle);
+        _btnKartIslemi.ImageOptions.SvgImageSize = new Size(16, 16);
+        _btnKartIslemi.Visible = true;
+    }
+
+    /// <summary>Karttaki düğme: bulunan ürünü düzenler veya bulunamayan barkodla yeni ürün ekler.</summary>
+    private void KartIsleminiYap()
+    {
+        if (_bulunanUrun != null)
+            DuzenlemeAc(_bulunanUrun.Id);
+        else if (_bulunamayanBarkod != null)
+            EklemeAc(_bulunamayanBarkod);
+    }
+
+    private void SatiriSec(int urunId)
+    {
+        int satir = _gridView.LocateByValue(nameof(Urun.Id), urunId);
+        if (satir >= 0)
+            _gridView.FocusedRowHandle = satir;
+    }
+
+    /// <summary>Kayıt değiştikten sonra listeyi ve (varsa) son sorgunun kartını tazeler.</summary>
+    private void SonrakiDurumuGuncelle(string? sorgulananBarkod)
+    {
+        Yenile();
+        VeriDegistiBildir();
+
+        if (sorgulananBarkod != null)
+        {
+            _bulunanUrun = _servis.GetirBarkod(sorgulananBarkod);
+            _bulunamayanBarkod = _bulunanUrun == null ? sorgulananBarkod : null;
+            if (_bulunanUrun != null) BulunanUrunuGoster(_bulunanUrun);
+            else BulunamadiGoster(sorgulananBarkod);
+        }
+    }
+
+    private void EklemeAc(string? barkod)
+    {
+        using var form = new UrunDuzenleForm(_servis, null, barkod);
+        if (form.ShowDialog(FindForm()) == DialogResult.OK)
+            SonrakiDurumuGuncelle(barkod);
+    }
+
+    private void DuzenlemeAc(int urunId)
+    {
+        using var form = new UrunDuzenleForm(_servis, urunId);
+        if (form.ShowDialog(FindForm()) == DialogResult.OK)
+            SonrakiDurumuGuncelle(_bulunanUrun?.Id == urunId ? _bulunanUrun.Barkod : null);
+    }
+
+    private Urun? SeciliUrun() => _gridView.GetFocusedRow() as Urun;
+
+    public void YeniKayit() => EklemeAc(null);
+
+    public void SeciliyiDuzenle()
+    {
+        Urun? secili = SeciliUrun();
+        if (secili == null)
+        {
+            Mesaj.Uyari("Düzenlemek için listeden bir ürün seçin.");
+            return;
+        }
+        DuzenlemeAc(secili.Id);
+    }
+
+    public void SeciliyiSil()
+    {
+        Urun? secili = SeciliUrun();
+        if (secili == null)
+        {
+            Mesaj.Uyari("Silmek için listeden bir ürün seçin.");
+            return;
+        }
+
+        if (!Mesaj.Onay($"Bu ürün silinsin mi?\n\n{secili}"))
+            return;
+
+        try
+        {
+            _servis.Sil(secili.Id);
+            if (_bulunanUrun?.Id == secili.Id)
+            {
+                // Kartta gösterilen ürün silindiyse kart "kayıtlı değil" durumuna geçer.
+                _bulunamayanBarkod = _bulunanUrun.Barkod;
+                _bulunanUrun = null;
+                BulunamadiGoster(_bulunamayanBarkod);
+            }
+            Yenile();
+            VeriDegistiBildir();
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+        }
+    }
+}
