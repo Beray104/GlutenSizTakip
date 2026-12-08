@@ -54,6 +54,11 @@ public class AnaForm : RibbonForm
         grpModuller.ItemLinks.Add(Dugme("Tahliller", Ikonlar.Tahlil, () => ModulAc(new TahlilTakibiModul()), buyuk: true));
         sayfa.Groups.Add(grpModuller);
 
+        // Yapay zekâ grubu
+        var grpYapayZeka = new RibbonPageGroup("Yapay Zekâ") { AllowTextClipping = false };
+        grpYapayZeka.ItemLinks.Add(Dugme("Asistan", Ikonlar.Asistan, () => ModulAc(new AsistanModul()), buyuk: true));
+        sayfa.Groups.Add(grpYapayZeka);
+
         // Kayıt grubu: açık modüle göre çalışır (ICrudModul).
         var grpKayit = new RibbonPageGroup("Kayıt") { AllowTextClipping = false };
         _btnYeni = Dugme("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit(), buyuk: true);

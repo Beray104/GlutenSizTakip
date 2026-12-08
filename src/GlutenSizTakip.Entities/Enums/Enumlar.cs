@@ -45,3 +45,10 @@ public enum TahlilSonucDurumu
     Normal = 1,
     Yuksek = 2
 }
+
+/// <summary>Sohbet mesajını kimin yazdığı.</summary>
+public enum SohbetRolu
+{
+    Kullanici = 0,
+    Asistan = 1
+}

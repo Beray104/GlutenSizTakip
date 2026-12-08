@@ -91,6 +91,32 @@ namespace GlutenSizTakip.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.SohbetMesaji", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Icerik")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Rol")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tarih");
+
+                    b.ToTable("SohbetMesajlari", (string)null);
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.TahlilKaydi", b =>
                 {
                     b.Property<int>("Id")

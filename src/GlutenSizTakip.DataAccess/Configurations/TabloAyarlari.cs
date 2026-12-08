@@ -55,3 +55,15 @@ public class UrunConfiguration : IEntityTypeConfiguration<Urun>
         builder.Property(u => u.Icindekiler).HasMaxLength(4000);
     }
 }
+
+public class SohbetMesajiConfiguration : IEntityTypeConfiguration<SohbetMesaji>
+{
+    public void Configure(EntityTypeBuilder<SohbetMesaji> builder)
+    {
+        builder.ToTable("SohbetMesajlari");
+        builder.HasKey(m => m.Id);
+        builder.Property(m => m.Icerik).IsRequired().HasMaxLength(SohbetMesaji.EnFazlaUzunluk);
+        builder.Property(m => m.Rol).IsRequired();
+        builder.HasIndex(m => m.Tarih);   // geçmiş tarihe göre sıralı okunur
+    }
+}

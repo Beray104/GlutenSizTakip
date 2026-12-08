@@ -32,6 +32,12 @@ public static class UygulamaAyarlari
             ? deger
             : null;
 
+    /// <summary>Kullanılacak Gemini modeli. Ayarlanmamışsa hızlı ve ücretsiz katmanda çalışan model kullanılır.</summary>
+    public static string GeminiModeli =>
+        _degerler.Value.TryGetValue("GeminiModeli", out var deger) && !string.IsNullOrWhiteSpace(deger)
+            ? deger.Trim()
+            : "gemini-3.5-flash-lite";
+
     private static Dictionary<string, string> DosyadanOku()
     {
         string yol = Path.Combine(AppContext.BaseDirectory, DosyaAdi);
