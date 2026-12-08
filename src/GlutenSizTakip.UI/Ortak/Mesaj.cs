@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using GlutenSizTakip.DataAccess.DisServisler;
 using GlutenSizTakip.DataAccess.Repositories;
 using GlutenSizTakip.Entities.Exceptions;
 
@@ -44,6 +45,9 @@ public static class Mesaj
             case VeriErisimHatasi veri:
                 XtraMessageBox.Show($"{veri.Message}\n\nTeknik ayrıntı:\n{IcHatalar(veri)}", "Veritabanı hatası",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+                break;
+            case DisServisHatasi dis:
+                Uyari(dis.Message);
                 break;
             default:
                 XtraMessageBox.Show($"Beklenmeyen bir hata oluştu:\n{ex.Message}", "Hata",

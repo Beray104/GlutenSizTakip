@@ -19,6 +19,7 @@ public class UrunDuzenleForm : XtraForm
     private readonly UrunServisi _servis;
     private readonly Urun? _mevcut;
     private readonly string? _baslangicBarkodu;
+    private readonly Urun? _taslak;     // internetten gelen, henüz kaydedilmemiş ürün
 
     /// <summary>Bilginin kaynağı. Kullanıcı durumu kendisi değiştirirse "Elle girildi" olur.</summary>
     private UrunKaynagi _kaynak;
@@ -46,9 +47,23 @@ public class UrunDuzenleForm : XtraForm
         _yukleniyor = false;
     }
 
+    /// <summary>İnternetten (Open Food Facts) bulunan ürünü kontrol edip kaydetmek için açar.</summary>
+    public UrunDuzenleForm(UrunServisi servis, Urun taslak)
+    {
+        _servis = servis;
+        _taslak = taslak;
+        _kaynak = taslak.Kaynak;
+
+        ArayuzuOlustur();
+        AlanlariDoldur();
+        _yukleniyor = false;
+    }
+
     private void ArayuzuOlustur()
     {
-        Text = _mevcut == null ? "Yeni ürün" : "Ürünü düzenle";
+        Text = _mevcut != null ? "Ürünü düzenle"
+             : _taslak != null ? "İnternetten bulunan ürünü kontrol edin"
+             : "Yeni ürün";
         Size = new Size(600, 600);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -181,13 +196,14 @@ public class UrunDuzenleForm : XtraForm
 
     private void AlanlariDoldur()
     {
-        if (_mevcut != null)
+        Urun? dolu = _mevcut ?? _taslak;
+        if (dolu != null)
         {
-            _txtBarkod.Text = _mevcut.Barkod;
-            _txtAd.Text = _mevcut.Ad;
-            _txtMarka.Text = _mevcut.Marka;
-            _cmbDurum.EditValue = _mevcut.GlutenDurumu;
-            _txtIcindekiler.Text = _mevcut.Icindekiler;
+            _txtBarkod.Text = dolu.Barkod;
+            _txtAd.Text = dolu.Ad;
+            _txtMarka.Text = dolu.Marka;
+            _cmbDurum.EditValue = dolu.GlutenDurumu;
+            _txtIcindekiler.Text = dolu.Icindekiler;
         }
         else
         {
@@ -196,7 +212,9 @@ public class UrunDuzenleForm : XtraForm
         }
 
         _cmbDurum.ForeColor = UrunGorunumu.DurumRengi(SeciliDurum());
-        _lblTarama.Text = "İpucu: içindekileri girip \"İçindekileri tara\" ile gluten kaynaklarını kontrol edebilirsiniz.";
+        _lblTarama.Text = _taslak != null
+            ? "Bilgiler internetten geldi ve eksik/hatalı olabilir. Paketin üzerindeki etiketle karşılaştırıp öyle kaydedin."
+            : "İpucu: içindekileri girip \"İçindekileri tara\" ile gluten kaynaklarını kontrol edebilirsiniz.";
         _lblTarama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
         KaynagiGoster();
     }

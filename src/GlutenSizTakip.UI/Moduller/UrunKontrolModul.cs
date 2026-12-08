@@ -31,6 +31,10 @@ public class UrunKontrolModul : ModulBase, ICrudModul
     /// <summary>Son sorgunun sonucu: bulunan ürün veya bulunamayan barkod.</summary>
     private Urun? _bulunanUrun;
     private string? _bulunamayanBarkod;
+    private Urun? _internetUrunu;          // internetten bulunan, henüz kaydedilmemiş ürün
+    private int _sorguNo;                  // eski bir sorgunun geç gelen cevabını yok saymak için
+
+    private readonly SimpleButton _btnSorgula = new() { Text = "Sorgula", Size = new Size(110, 32) };
 
     public override string Baslik => "Ürün Kontrol";
 
@@ -60,16 +64,15 @@ public class UrunKontrolModul : ModulBase, ICrudModul
             Sorgula();
         };
 
-        var btnSorgula = new SimpleButton { Text = "Sorgula", Size = new Size(110, 32) };
-        btnSorgula.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Barkod);
-        btnSorgula.ImageOptions.SvgImageSize = new Size(20, 20);
-        btnSorgula.Click += (_, _) => Sorgula();
+        _btnSorgula.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Barkod);
+        _btnSorgula.ImageOptions.SvgImageSize = new Size(20, 20);
+        _btnSorgula.Click += (_, _) => Sorgula();
 
         var ustSatir = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(4, 6, 0, 0) };
         ustSatir.Controls.AddRange(new Control[]
         {
             new LabelControl { Text = "Barkod:", Padding = new Padding(0, 8, 4, 0), AutoSizeMode = LabelAutoSizeMode.Horizontal },
-            _txtBarkod, btnSorgula
+            _txtBarkod, _btnSorgula
         });
 
         // 2. satır: sonuç kartı (büyük renkli durum + ürün bilgisi + Ekle/Düzenle düğmesi)
@@ -156,7 +159,7 @@ public class UrunKontrolModul : ModulBase, ICrudModul
                 SatiriSec(id);
 
             // Sorgu yapılmadıysa kartta genel özet görünsün.
-            if (_bulunanUrun == null && _bulunamayanBarkod == null)
+            if (_bulunanUrun == null && _bulunamayanBarkod == null && _internetUrunu == null)
                 OzetiGoster(urunler);
         }
         catch (Exception ex)
@@ -177,8 +180,11 @@ public class UrunKontrolModul : ModulBase, ICrudModul
         _btnKartIslemi.Visible = false;
     }
 
-    /// <summary>Barkodu yerel veritabanında arar ve sonucu kartta gösterir.</summary>
-    private void Sorgula()
+    /// <summary>
+    /// Barkodu önce kayıtlı ürünlerde arar; yoksa internette (Open Food Facts) arar.
+    /// İnternet araması beklenirken ekran donmasın diye async çalışır.
+    /// </summary>
+    private async void Sorgula()
     {
         string barkod = _txtBarkod.Text.Trim();
         if (barkod.Length is < 8 or > 14)
@@ -188,26 +194,82 @@ public class UrunKontrolModul : ModulBase, ICrudModul
             return;
         }
 
+        int buSorgu = ++_sorguNo;
+        _internetUrunu = null;
         try
         {
+            // 1) Kayıtlı ürünler
             _bulunanUrun = _servis.GetirBarkod(barkod);
-            _bulunamayanBarkod = _bulunanUrun == null ? barkod : null;
-
+            _bulunamayanBarkod = null;
             if (_bulunanUrun != null)
+            {
                 BulunanUrunuGoster(_bulunanUrun);
+                return;
+            }
+
+            // 2) İnternet
+            AraniyorGoster(barkod);
+            Urun? internettenGelen = await _servis.InternettenAraAsync(barkod);
+            if (buSorgu != _sorguNo)
+                return;                    // bu arada yeni bir barkod okutuldu
+
+            if (internettenGelen != null)
+            {
+                _internetUrunu = internettenGelen;
+                InternetUrununuGoster(internettenGelen);
+            }
             else
+            {
+                _bulunamayanBarkod = barkod;
                 BulunamadiGoster(barkod);
+            }
         }
         catch (Exception ex)
         {
+            if (buSorgu != _sorguNo)
+                return;
+            _bulunamayanBarkod = barkod;
+            BulunamadiGoster(barkod);
             Mesaj.Hata(ex);
         }
         finally
         {
-            // Sonraki okutma eski barkodun üzerine yazsın.
-            _txtBarkod.Focus();
-            _txtBarkod.SelectAll();
+            if (buSorgu == _sorguNo)
+            {
+                _btnSorgula.Enabled = true;
+                // Sonraki okutma eski barkodun üzerine yazsın.
+                _txtBarkod.Focus();
+                _txtBarkod.SelectAll();
+            }
         }
+    }
+
+    private void AraniyorGoster(string barkod)
+    {
+        _btnSorgula.Enabled = false;
+        _lblDurum.Text = "Aranıyor...";
+        _lblDurum.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        _lblBilgi.Text = $"{barkod} kayıtlı ürünlerde yok, {_servis.DisKaynakAdi}'te aranıyor...";
+        _btnKartIslemi.Visible = false;
+    }
+
+    /// <summary>İnternetten bulunan (henüz kaydedilmemiş) ürünü kartta gösterir.</summary>
+    private void InternetUrununuGoster(Urun urun)
+    {
+        _lblDurum.Text = UrunGorunumu.DurumMetni(urun.GlutenDurumu);
+        _lblDurum.Appearance.ForeColor = UrunGorunumu.DurumRengi(urun.GlutenDurumu);
+
+        string ad = string.IsNullOrWhiteSpace(urun.Marka) ? urun.Ad : $"{urun.Marka} – {urun.Ad}";
+        string aciklama = urun.GlutenDurumu == GlutenDurumu.Bilinmiyor
+            ? "Gluten bilgisi bulunamadı; paketin etiketini kontrol edin."
+            : "Bu sonuç internetteki bilgiye göre; paketin etiketiyle karşılaştırın.";
+        _lblBilgi.Text = $"{ad}\n{_servis.DisKaynakAdi}'te bulundu (henüz kaydedilmedi). {aciklama}";
+
+        _btnKartIslemi.Text = "Kontrol et ve kaydet";
+        _btnKartIslemi.Width = 170;
+        _btnKartIslemi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekle);
+        _btnKartIslemi.ImageOptions.SvgImageSize = new Size(16, 16);
+        _btnKartIslemi.Visible = true;
     }
 
     private void BulunanUrunuGoster(Urun urun)
@@ -225,6 +287,7 @@ public class UrunKontrolModul : ModulBase, ICrudModul
         _lblBilgi.Text = $"{ad}\nBarkod: {urun.Barkod} · Kaynak: {urun.Kaynak.Metin()}\n{uyari}".TrimEnd();
 
         _btnKartIslemi.Text = "Düzenle";
+        _btnKartIslemi.Width = 120;
         _btnKartIslemi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Duzenle);
         _btnKartIslemi.ImageOptions.SvgImageSize = new Size(16, 16);
         _btnKartIslemi.Visible = true;
@@ -236,10 +299,11 @@ public class UrunKontrolModul : ModulBase, ICrudModul
     {
         _lblDurum.Text = "Kayıtlı değil";
         _lblDurum.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
-        _lblBilgi.Text = $"{barkod} barkodlu ürün kayıtlı ürünlerde yok.\n" +
-                         "Etiketi kontrol edip ürünü ekleyebilirsiniz.";
+        _lblBilgi.Text = $"{barkod} barkodlu ürün ne kayıtlı ürünlerde ne de {_servis.DisKaynakAdi}'te bulundu.\n" +
+                         "Etiketi kontrol edip ürünü kendiniz ekleyebilirsiniz.";
 
         _btnKartIslemi.Text = "Ürünü ekle";
+        _btnKartIslemi.Width = 120;
         _btnKartIslemi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekle);
         _btnKartIslemi.ImageOptions.SvgImageSize = new Size(16, 16);
         _btnKartIslemi.Visible = true;
@@ -248,7 +312,9 @@ public class UrunKontrolModul : ModulBase, ICrudModul
     /// <summary>Karttaki düğme: bulunan ürünü düzenler veya bulunamayan barkodla yeni ürün ekler.</summary>
     private void KartIsleminiYap()
     {
-        if (_bulunanUrun != null)
+        if (_internetUrunu != null)
+            InternetUrununuKaydet(_internetUrunu);
+        else if (_bulunanUrun != null)
             DuzenlemeAc(_bulunanUrun.Id);
         else if (_bulunamayanBarkod != null)
             EklemeAc(_bulunamayanBarkod);
@@ -269,11 +335,19 @@ public class UrunKontrolModul : ModulBase, ICrudModul
 
         if (sorgulananBarkod != null)
         {
+            _internetUrunu = null;
             _bulunanUrun = _servis.GetirBarkod(sorgulananBarkod);
             _bulunamayanBarkod = _bulunanUrun == null ? sorgulananBarkod : null;
             if (_bulunanUrun != null) BulunanUrunuGoster(_bulunanUrun);
             else BulunamadiGoster(sorgulananBarkod);
         }
+    }
+
+    private void InternetUrununuKaydet(Urun taslak)
+    {
+        using var form = new UrunDuzenleForm(_servis, taslak);
+        if (form.ShowDialog(FindForm()) == DialogResult.OK)
+            SonrakiDurumuGuncelle(taslak.Barkod);
     }
 
     private void EklemeAc(string? barkod)
