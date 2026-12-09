@@ -19,6 +19,13 @@ public interface IYapayZekaServisi
     /// </summary>
     Task<string> SohbetEtAsync(string sistemTalimati, IReadOnlyList<YapayZekaMesaji> mesajlar,
                                CancellationToken iptal = default);
+
+    /// <summary>
+    /// Bir görseli (ör. ürün etiketinin fotoğrafı) talimata göre yorumlar ve cevabı JSON metni olarak döner.
+    /// </summary>
+    /// <param name="mimeTuru">Görselin türü: "image/jpeg", "image/png" veya "image/webp".</param>
+    Task<string> GorseliYorumlaAsync(string talimat, byte[] gorsel, string mimeTuru,
+                                     CancellationToken iptal = default);
 }
 
 /// <summary>Yapay zekâya gönderilen tek mesaj.</summary>

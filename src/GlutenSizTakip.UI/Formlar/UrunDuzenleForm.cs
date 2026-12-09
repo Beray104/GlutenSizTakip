@@ -20,6 +20,10 @@ public class UrunDuzenleForm : XtraForm
     private readonly Urun? _mevcut;
     private readonly string? _baslangicBarkodu;
     private readonly Urun? _taslak;     // internetten gelen, henüz kaydedilmemiş ürün
+    private readonly EtiketAnalizSonucu? _fotoSonucu;   // Ürün Kontrol ekranında fotoğraftan okunan ürün
+
+    /// <summary>Kaydet'e basıldıktan sonra kaydedilen ürünün barkodu (çağıran ekran ürünü bulabilsin diye).</summary>
+    public string? KaydedilenBarkod { get; private set; }
 
     /// <summary>Bilginin kaynağı. Kullanıcı durumu kendisi değiştirirse "Elle girildi" olur.</summary>
     private UrunKaynagi _kaynak;
@@ -32,6 +36,8 @@ public class UrunDuzenleForm : XtraForm
     private readonly MemoEdit _txtIcindekiler = new();
     private readonly LabelControl _lblTarama = new();
     private readonly LabelControl _lblKaynak = new();
+    private readonly SimpleButton _btnFoto = new() { Text = "Fotoğraftan oku", Size = new Size(140, 26) };
+    private readonly EtiketAnalizServisi _etiketServisi = new();
 
     /// <param name="barkod">Yeni üründe barkod alanına önceden yazılacak değer (ör. sorgulanıp bulunamayan barkod).</param>
     public UrunDuzenleForm(UrunServisi servis, int? urunId, string? barkod = null)
@@ -59,12 +65,26 @@ public class UrunDuzenleForm : XtraForm
         _yukleniyor = false;
     }
 
+    /// <summary>Ürün Kontrol ekranında fotoğraftan okunan ürünü kaydetmek için açar.</summary>
+    public UrunDuzenleForm(UrunServisi servis, EtiketAnalizSonucu fotoSonucu)
+    {
+        _servis = servis;
+        _fotoSonucu = fotoSonucu;
+        _baslangicBarkodu = fotoSonucu.Barkod;
+        _kaynak = UrunKaynagi.YapayZeka;
+
+        ArayuzuOlustur();
+        AlanlariDoldur();
+        _yukleniyor = false;
+    }
+
     private void ArayuzuOlustur()
     {
         Text = _mevcut != null ? "Ürünü düzenle"
              : _taslak != null ? "İnternetten bulunan ürünü kontrol edin"
+             : _fotoSonucu != null ? "Fotoğraftan okunan ürünü kaydedin"
              : "Yeni ürün";
-        Size = new Size(600, 600);
+        Size = new Size(600, 640);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false;
@@ -93,6 +113,13 @@ public class UrunDuzenleForm : XtraForm
         btnTara.ImageOptions.SvgImageSize = new Size(16, 16);
         btnTara.Click += (_, _) => IcindekileriTara();
 
+        // Yapay zekâ ile etiket fotoğrafından okuma (Gemini).
+        _btnFoto.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Asistan);
+        _btnFoto.ImageOptions.SvgImageSize = new Size(16, 16);
+        _btnFoto.ToolTip = "Ambalajın arkasının fotoğrafını seçin; yapay zekâ içindekileri okusun.";
+        _btnFoto.Enabled = _etiketServisi.Hazir;
+        _btnFoto.Click += (_, _) => FotograftanOku();
+
         _lblTarama.Dock = DockStyle.Fill;
         _lblTarama.AutoSizeMode = LabelAutoSizeMode.Vertical;
         _lblKaynak.Dock = DockStyle.Fill;
@@ -120,7 +147,7 @@ public class UrunDuzenleForm : XtraForm
         tablo.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));    // 3 gluten durumu
         tablo.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));    // 4 "İçindekiler" + tara düğmesi
         tablo.RowStyles.Add(new RowStyle(SizeType.Percent, 100));    // 5 içindekiler kutusu
-        tablo.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));    // 6 tarama sonucu
+        tablo.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));    // 6 tarama / yapay zekâ sonucu
         tablo.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));    // 7 kaynak
         tablo.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));    // 8 düğmeler
 
@@ -137,6 +164,7 @@ public class UrunDuzenleForm : XtraForm
         tablo.Controls.Add(Etiket("İçindekiler"), 0, 4);
         var taraPaneli = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = Padding.Empty };
         taraPaneli.Controls.Add(btnTara);
+        taraPaneli.Controls.Add(_btnFoto);
         tablo.Controls.Add(taraPaneli, 1, 4);
         Yerlestir(tablo, _txtIcindekiler, 5);
         Yerlestir(tablo, _lblTarama, 6);
@@ -191,7 +219,95 @@ public class UrunDuzenleForm : XtraForm
         _lblTarama.Appearance.ForeColor = UrunGorunumu.DurumRengi(sonuc.Oneri);
 
         if (sonuc.Oneri != GlutenDurumu.Bilinmiyor)
-            _cmbDurum.EditValue = sonuc.Oneri;
+            DurumuProgramlaAyarla(sonuc.Oneri);
+    }
+
+    /// <summary>
+    /// Durumu kullanıcı değil program değiştirdiğinde kullanılır: kaynak "Elle girildi"ye dönmez.
+    /// (Kullanıcı açılır listeden kendisi seçerse DurumDegisti kaynağı "Elle girildi" yapar.)
+    /// </summary>
+    private void DurumuProgramlaAyarla(GlutenDurumu durum)
+    {
+        bool eski = _yukleniyor;
+        _yukleniyor = true;
+        _cmbDurum.EditValue = durum;
+        _yukleniyor = eski;
+    }
+
+    /// <summary>
+    /// Etiket fotoğrafını Gemini'ye okutur; içindekileri, (boşsa) ad ve markayı doldurur,
+    /// gluten durumunu önerir. Kaynak "Yapay zekâ" olur, bu yüzden en fazla "Riskli" kaydedilebilir.
+    /// </summary>
+    private async void FotograftanOku()
+    {
+        using var secici = new OpenFileDialog
+        {
+            Title = "Ambalajın içindekiler kısmının fotoğrafını seçin",
+            Filter = EtiketAnalizServisi.DosyaFiltresi
+        };
+        if (secici.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(_txtIcindekiler.Text)
+            && !Mesaj.Onay("İçindekiler alanı dolu. Fotoğraftan okunan metin yazılsın mı?"))
+            return;
+
+        _btnFoto.Enabled = false;
+        UseWaitCursor = true;
+        _lblTarama.Text = "Fotoğraf yapay zekâ ile okunuyor, birkaç saniye sürebilir...";
+        _lblTarama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        try
+        {
+            EtiketAnalizSonucu sonuc = await _etiketServisi.FotograftanOkuAsync(secici.FileName);
+            if (IsDisposed)
+                return;     // kullanıcı beklerken pencereyi kapattı
+
+            // Yanlış ürünün fotoğrafı seçildiyse sor; "Hayır" denirse hiçbir alan değişmez.
+            bool adlarUyusmuyor = !EtiketAnalizServisi.AyniUrunMu(_txtAd.Text, _txtMarka.Text, sonuc);
+            if (adlarUyusmuyor)
+            {
+                string fotograftaki = string.Join(" ", new[] { sonuc.Marka, sonuc.UrunAdi }.Where(s => s != null));
+                string kayittaki = string.Join(" ", new[] { _txtMarka.Text, _txtAd.Text }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                if (!Mesaj.Onay($"Fotoğraftaki ürün \"{fotograftaki}\" gibi görünüyor, ama bu kayıt \"{kayittaki}\".\n" +
+                                "Farklı bir ürünün fotoğrafını seçmiş olabilirsiniz.\n\n" +
+                                "Yine de fotoğraftaki bilgiler (ad dahil) yazılsın mı?"))
+                {
+                    _lblTarama.Text = "Fotoğraftaki bilgiler yazılmadı (farklı ürün).";
+                    _lblTarama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+                    return;
+                }
+            }
+
+            if (sonuc.Icindekiler != null) _txtIcindekiler.Text = sonuc.Icindekiler;
+            if (sonuc.AlerjenUyarisi != null && sonuc.Icindekiler != null)
+                _txtIcindekiler.Text += Environment.NewLine + sonuc.AlerjenUyarisi;
+            // Ad ve marka: boşsa doldur; kullanıcı farklı ürünü onayladıysa fotoğraftakiyle değiştir.
+            if (sonuc.UrunAdi != null && (adlarUyusmuyor || string.IsNullOrWhiteSpace(_txtAd.Text))) _txtAd.Text = sonuc.UrunAdi;
+            if (sonuc.Marka != null && (adlarUyusmuyor || string.IsNullOrWhiteSpace(_txtMarka.Text))) _txtMarka.Text = sonuc.Marka;
+
+            DurumuProgramlaAyarla(sonuc.Oneri);
+            if (sonuc.Icindekiler != null)
+            {
+                _kaynak = UrunKaynagi.YapayZeka;
+                KaynagiGoster();
+            }
+            _lblTarama.Text = "Yapay zekâ: " + sonuc.Aciklama;
+            _lblTarama.Appearance.ForeColor = UrunGorunumu.DurumRengi(sonuc.Oneri);
+        }
+        catch (Exception ex)
+        {
+            if (IsDisposed) return;
+            _lblTarama.Text = "Fotoğraf okunamadı.";
+            Mesaj.Hata(ex);
+        }
+        finally
+        {
+            if (!IsDisposed)
+            {
+                UseWaitCursor = false;
+                _btnFoto.Enabled = true;
+            }
+        }
     }
 
     private void AlanlariDoldur()
@@ -208,14 +324,27 @@ public class UrunDuzenleForm : XtraForm
         else
         {
             _txtBarkod.Text = _baslangicBarkodu;
-            _cmbDurum.EditValue = GlutenDurumu.Bilinmiyor;
+            _cmbDurum.EditValue = _fotoSonucu?.Oneri ?? GlutenDurumu.Bilinmiyor;
+            if (_fotoSonucu != null)
+            {
+                _txtAd.Text = _fotoSonucu.UrunAdi;
+                _txtMarka.Text = _fotoSonucu.Marka;
+                _txtIcindekiler.Text = _fotoSonucu.AlerjenUyarisi == null
+                    ? _fotoSonucu.Icindekiler
+                    : $"{_fotoSonucu.Icindekiler}{Environment.NewLine}{_fotoSonucu.AlerjenUyarisi}";
+            }
         }
 
         _cmbDurum.ForeColor = UrunGorunumu.DurumRengi(SeciliDurum());
         _lblTarama.Text = _taslak != null
             ? "Bilgiler internetten geldi ve eksik/hatalı olabilir. Paketin üzerindeki etiketle karşılaştırıp öyle kaydedin."
-            : "İpucu: içindekileri girip \"İçindekileri tara\" ile gluten kaynaklarını kontrol edebilirsiniz.";
-        _lblTarama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+            : _fotoSonucu != null
+                ? "Yapay zekâ: " + _fotoSonucu.Aciklama +
+                  (string.IsNullOrWhiteSpace(_txtBarkod.Text) ? " Barkod okunamadı; paketteki barkodu yazın." : "")
+                : "İpucu: içindekileri girip \"İçindekileri tara\" ile gluten kaynaklarını kontrol edebilirsiniz.";
+        _lblTarama.Appearance.ForeColor = _fotoSonucu != null
+            ? UrunGorunumu.DurumRengi(_fotoSonucu.Oneri)
+            : DXSkinColors.ForeColors.DisabledText;
         KaynagiGoster();
     }
 
@@ -236,6 +365,7 @@ public class UrunDuzenleForm : XtraForm
             else
                 _servis.Guncelle(urun);
 
+            KaydedilenBarkod = urun.Barkod;
             DialogResult = DialogResult.OK;
             Close();
         }

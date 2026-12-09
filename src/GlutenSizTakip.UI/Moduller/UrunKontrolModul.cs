@@ -32,6 +32,9 @@ public class UrunKontrolModul : ModulBase, ICrudModul
     private Urun? _bulunanUrun;
     private string? _bulunamayanBarkod;
     private Urun? _internetUrunu;          // internetten bulunan, henüz kaydedilmemiş ürün
+    private EtiketAnalizSonucu? _fotoSonucu;   // fotoğraftan okunan, henüz kaydedilmemiş ürün
+    private readonly EtiketAnalizServisi _etiketServisi = new();
+    private readonly SimpleButton _btnFoto = new() { Text = "Fotoğrafla kontrol", Size = new Size(150, 32) };
     private int _sorguNo;                  // eski bir sorgunun geç gelen cevabını yok saymak için
 
     private readonly SimpleButton _btnSorgula = new() { Text = "Sorgula", Size = new Size(110, 32) };
@@ -68,11 +71,19 @@ public class UrunKontrolModul : ModulBase, ICrudModul
         _btnSorgula.ImageOptions.SvgImageSize = new Size(20, 20);
         _btnSorgula.Click += (_, _) => Sorgula();
 
+        _btnFoto.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Asistan);
+        _btnFoto.ImageOptions.SvgImageSize = new Size(20, 20);
+        _btnFoto.ToolTip = "Barkod yoksa: ambalajın içindekiler kısmının fotoğrafını seçin, yapay zekâ okusun.";
+        _btnFoto.Enabled = _etiketServisi.Hazir;
+        _btnFoto.Click += (_, _) => FotograflaKontrol();
+
         var ustSatir = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(4, 6, 0, 0) };
         ustSatir.Controls.AddRange(new Control[]
         {
             new LabelControl { Text = "Barkod:", Padding = new Padding(0, 8, 4, 0), AutoSizeMode = LabelAutoSizeMode.Horizontal },
-            _txtBarkod, _btnSorgula
+            _txtBarkod, _btnSorgula,
+            new LabelControl { Text = "veya", Padding = new Padding(10, 8, 6, 0), AutoSizeMode = LabelAutoSizeMode.Horizontal },
+            _btnFoto
         });
 
         // 2. satır: sonuç kartı (büyük renkli durum + ürün bilgisi + Ekle/Düzenle düğmesi)
@@ -159,7 +170,7 @@ public class UrunKontrolModul : ModulBase, ICrudModul
                 SatiriSec(id);
 
             // Sorgu yapılmadıysa kartta genel özet görünsün.
-            if (_bulunanUrun == null && _bulunamayanBarkod == null && _internetUrunu == null)
+            if (_bulunanUrun == null && _bulunamayanBarkod == null && _internetUrunu == null && _fotoSonucu == null)
                 OzetiGoster(urunler);
         }
         catch (Exception ex)
@@ -196,6 +207,7 @@ public class UrunKontrolModul : ModulBase, ICrudModul
 
         int buSorgu = ++_sorguNo;
         _internetUrunu = null;
+        _fotoSonucu = null;
         try
         {
             // 1) Kayıtlı ürünler
@@ -242,6 +254,97 @@ public class UrunKontrolModul : ModulBase, ICrudModul
                 _txtBarkod.SelectAll();
             }
         }
+    }
+
+    /// <summary>
+    /// Barkodsuz kontrol: etiket fotoğrafını yapay zekâya okutur, sonucu kartta gösterir.
+    /// Fotoğrafta barkod da okunduysa ve o barkod kayıtlıysa kayıtlı ürün gösterilir.
+    /// </summary>
+    private async void FotograflaKontrol()
+    {
+        using var secici = new OpenFileDialog
+        {
+            Title = "Ambalajın içindekiler kısmının fotoğrafını seçin",
+            Filter = EtiketAnalizServisi.DosyaFiltresi
+        };
+        if (secici.ShowDialog(FindForm()) != DialogResult.OK)
+            return;
+
+        int buSorgu = ++_sorguNo;
+        _bulunanUrun = null;
+        _bulunamayanBarkod = null;
+        _internetUrunu = null;
+        _fotoSonucu = null;
+
+        _btnFoto.Enabled = _btnSorgula.Enabled = false;
+        _lblDurum.Text = "Okunuyor...";
+        _lblDurum.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+        _lblBilgi.Text = $"{System.IO.Path.GetFileName(secici.FileName)} yapay zekâ ile okunuyor, birkaç saniye sürebilir...";
+        _btnKartIslemi.Visible = false;
+        try
+        {
+            EtiketAnalizSonucu sonuc = await _etiketServisi.FotograftanOkuAsync(secici.FileName);
+            if (buSorgu != _sorguNo)
+                return;
+
+            // Fotoğraftaki barkod kayıtlı bir ürüne aitse, kayıtlı (kullanıcının onayladığı) bilgi esas alınır.
+            Urun? kayitli = sonuc.Barkod == null ? null : _servis.GetirBarkod(sonuc.Barkod);
+            if (kayitli != null)
+            {
+                _bulunanUrun = kayitli;
+                _txtBarkod.Text = kayitli.Barkod;
+                BulunanUrunuGoster(kayitli);
+                _lblBilgi.Text += $"\nFotoğraftaki barkod bu kayıtlı ürünle eşleşti. Yapay zekâ yorumu: {UrunGorunumu.DurumMetni(sonuc.Oneri)}";
+                return;
+            }
+
+            _fotoSonucu = sonuc;
+            FotoSonucunuGoster(sonuc);
+        }
+        catch (Exception ex)
+        {
+            if (buSorgu != _sorguNo)
+                return;
+            OzetiGoster(_servis.Listele());
+            Mesaj.Hata(ex);
+        }
+        finally
+        {
+            if (buSorgu == _sorguNo)
+            {
+                _btnFoto.Enabled = true;
+                _btnSorgula.Enabled = true;
+            }
+        }
+    }
+
+    private void FotoSonucunuGoster(EtiketAnalizSonucu sonuc)
+    {
+        _lblDurum.Text = UrunGorunumu.DurumMetni(sonuc.Oneri);
+        _lblDurum.Appearance.ForeColor = UrunGorunumu.DurumRengi(sonuc.Oneri);
+
+        string ad = string.Join(" – ", new[] { sonuc.Marka, sonuc.UrunAdi }.Where(s => s != null));
+        if (ad.Length == 0) ad = "Adı okunamayan ürün";
+        _lblBilgi.Text = $"{ad} · fotoğraftan okundu (yapay zekâ, henüz kaydedilmedi)\n{sonuc.Aciklama}";
+
+        _btnKartIslemi.Text = "Ürün olarak kaydet";
+        _btnKartIslemi.Width = 170;
+        _btnKartIslemi.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Ekle);
+        _btnKartIslemi.ImageOptions.SvgImageSize = new Size(16, 16);
+        _btnKartIslemi.Visible = sonuc.Icindekiler != null;
+    }
+
+    private void FotoSonucunuKaydet(EtiketAnalizSonucu sonuc)
+    {
+        using var form = new UrunDuzenleForm(_servis, sonuc);
+        if (form.ShowDialog(FindForm()) != DialogResult.OK)
+            return;
+
+        // Kaydedilen ürünü barkoduyla bulup kartta göster.
+        string barkod = form.KaydedilenBarkod ?? "";
+        _fotoSonucu = null;
+        _txtBarkod.Text = barkod;
+        SonrakiDurumuGuncelle(barkod.Length > 0 ? barkod : null);
     }
 
     private void AraniyorGoster(string barkod)
@@ -312,7 +415,9 @@ public class UrunKontrolModul : ModulBase, ICrudModul
     /// <summary>Karttaki düğme: bulunan ürünü düzenler veya bulunamayan barkodla yeni ürün ekler.</summary>
     private void KartIsleminiYap()
     {
-        if (_internetUrunu != null)
+        if (_fotoSonucu != null)
+            FotoSonucunuKaydet(_fotoSonucu);
+        else if (_internetUrunu != null)
             InternetUrununuKaydet(_internetUrunu);
         else if (_bulunanUrun != null)
             DuzenlemeAc(_bulunanUrun.Id);

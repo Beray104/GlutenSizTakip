@@ -20,6 +20,9 @@ public class GeminiServisi : IYapayZekaServisi
     /// <summary>Ana model yoğunsa denenecek yedek model.</summary>
     public const string YedekModel = "gemini-3.1-flash-lite";
 
+    /// <summary>Tek bir denemede cevap için en fazla beklenecek süre (takılırsa yedek modele geçilir).</summary>
+    private static readonly TimeSpan DenemeSuresi = TimeSpan.FromSeconds(20);
+
     private readonly string? _anahtar;
 
     public string ModelAdi { get; }
@@ -37,47 +40,9 @@ public class GeminiServisi : IYapayZekaServisi
     public async Task<string> SohbetEtAsync(string sistemTalimati, IReadOnlyList<YapayZekaMesaji> mesajlar,
                                             CancellationToken iptal = default)
     {
-        if (!Hazir)
-            throw new DisServisHatasi(
-                "Gemini API anahtarı ayarlanmamış. appsettings.local.json dosyasına \"GeminiApiAnahtari\" ekleyin.");
         if (mesajlar.Count == 0)
             throw new ArgumentException("En az bir mesaj gönderilmelidir.", nameof(mesajlar));
 
-        // Geçici hatalarda (503 yoğun, 500, 429 kota) önce aynı modelle bekleyip tekrar dene,
-        // yine olmazsa yedek modele geç. Kalıcı hatalar (geçersiz anahtar vb.) hemen bildirilir.
-        // Deneme planı: 1) ana model  2) 2 sn sonra ana model  3) 1 sn sonra yedek model
-        (string Model, TimeSpan Bekleme)[] denemeler =
-        {
-            (ModelAdi, TimeSpan.Zero),
-            (ModelAdi, TimeSpan.FromSeconds(2)),
-            (YedekModel, TimeSpan.FromSeconds(1))
-        };
-
-        GeciciHata? sonHata = null;
-        foreach (var (model, bekleme) in denemeler)
-        {
-            await Task.Delay(bekleme, iptal);
-            try
-            {
-                return await IstekGonderAsync(model, sistemTalimati, mesajlar, iptal);
-            }
-            catch (GeciciHata ex)
-            {
-                sonHata = ex;
-            }
-        }
-        throw new DisServisHatasi(sonHata!.Message);
-    }
-
-    /// <summary>Tekrar denemeye değer, geçici bir Gemini hatası (yoğunluk, kota, zaman aşımı).</summary>
-    private class GeciciHata : Exception
-    {
-        public GeciciHata(string mesaj, Exception? ic = null) : base(mesaj, ic) { }
-    }
-
-    private async Task<string> IstekGonderAsync(string model, string sistemTalimati,
-                                                IReadOnlyList<YapayZekaMesaji> mesajlar, CancellationToken iptal)
-    {
         // Gemini'nin beklediği JSON: sistem talimatı + sırayla kullanıcı/model mesajları.
         var govde = new
         {
@@ -89,10 +54,89 @@ public class GeminiServisi : IYapayZekaServisi
             }),
             generationConfig = new { temperature = 0.4, maxOutputTokens = 1500 }
         };
+        return await DenemeliGonderAsync(govde, iptal);
+    }
 
+    public async Task<string> GorseliYorumlaAsync(string talimat, byte[] gorsel, string mimeTuru,
+                                                  CancellationToken iptal = default)
+    {
+        if (gorsel.Length == 0)
+            throw new ArgumentException("Görsel boş.", nameof(gorsel));
+
+        // Görsel, metinle aynı mesajın içinde base64 olarak gönderilir (inline_data).
+        // responseMimeType: model cevabı düz yazı değil, programın okuyabileceği JSON olarak verir.
+        var govde = new
+        {
+            contents = new[]
+            {
+                new
+                {
+                    role = "user",
+                    parts = new object[]
+                    {
+                        new { inline_data = new { mime_type = mimeTuru, data = Convert.ToBase64String(gorsel) } },
+                        new { text = talimat }
+                    }
+                }
+            },
+            generationConfig = new { temperature = 0.1, maxOutputTokens = 2000, responseMimeType = "application/json" }
+        };
+        return await DenemeliGonderAsync(govde, iptal);
+    }
+
+    /// <summary>İsteği gönderir; geçici hatalarda tekrar dener ve gerekirse yedek modele geçer.</summary>
+    private async Task<string> DenemeliGonderAsync(object govde, CancellationToken iptal)
+    {
+        if (!Hazir)
+            throw new DisServisHatasi(
+                "Gemini API anahtarı ayarlanmamış. appsettings.local.json dosyasına \"GeminiApiAnahtari\" ekleyin.");
+
+        // Geçici hatalarda (503 yoğun, 500, 429 kota, zaman aşımı) beklemeden yedek modele geçilir,
+        // o da olmazsa kısa bir beklemeden sonra ana model bir kez daha denenir.
+        // Kalıcı hatalar (geçersiz anahtar vb.) hemen bildirilir.
+        // Deneme planı: 1) ana model  2) yedek model  3) 2 sn sonra ana model
+        (string Model, TimeSpan Bekleme)[] denemeler =
+        {
+            (ModelAdi, TimeSpan.Zero),
+            (YedekModel, TimeSpan.Zero),
+            (ModelAdi, TimeSpan.FromSeconds(2))
+        };
+
+        GeciciHata? sonHata = null;
+        foreach (var (model, bekleme) in denemeler)
+        {
+            await Task.Delay(bekleme, iptal);
+
+            // Her deneme en fazla DenemeSuresi kadar beklenir; takılan model yüzünden dakikalarca beklenmez.
+            using var denemeIptali = CancellationTokenSource.CreateLinkedTokenSource(iptal);
+            denemeIptali.CancelAfter(DenemeSuresi);
+            try
+            {
+                return await IstekGonderAsync(model, govde, denemeIptali.Token);
+            }
+            catch (GeciciHata ex)
+            {
+                sonHata = ex;
+            }
+            catch (OperationCanceledException ex) when (!iptal.IsCancellationRequested)
+            {
+                sonHata = new GeciciHata("Gemini zamanında cevap vermedi. Biraz sonra tekrar deneyin.", ex);
+            }
+        }
+        throw new DisServisHatasi(sonHata!.Message);
+    }
+
+    /// <summary>Tekrar denemeye değer, geçici bir Gemini hatası (yoğunluk, kota, zaman aşımı).</summary>
+    private class GeciciHata : Exception
+    {
+        public GeciciHata(string mesaj, Exception? ic = null) : base(mesaj, ic) { }
+    }
+
+    private async Task<string> IstekGonderAsync(string model, object govde, CancellationToken iptal)
+    {
         using var istek = new HttpRequestMessage(HttpMethod.Post, string.Format(AdresSablonu, model))
         {
-            Content = JsonContent.Create(govde)
+            Content = JsonContent.Create(govde, govde.GetType())
         };
         istek.Headers.Add("x-goog-api-key", _anahtar);
 
