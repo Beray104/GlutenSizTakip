@@ -1,0 +1,304 @@
+using DevExpress.LookAndFeel;
+using DevExpress.Utils;
+using DevExpress.XtraCharts;
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
+using GlutenSizTakip.Business.Servisler;
+using GlutenSizTakip.Entities.Concrete;
+using GlutenSizTakip.Entities.Enums;
+using GlutenSizTakip.UI.Ortak;
+
+namespace GlutenSizTakip.UI.Moduller;
+
+/// <summary>
+/// Ana sayfa (dashboard): üstte dört özet kutucuğu, ortada son 30 günün semptom grafiği
+/// (gluten kazası olan günler kırmızı çizgiyle) ve en sık semptomlar, altta referans dışı tahliller.
+/// Kutucuklara tıklanınca ilgili ekran açılır.
+/// </summary>
+public class DashboardModul : ModulBase
+{
+    private static readonly Color Yesil = TahlilGorunumu.Yesil;
+    private static readonly Color Mavi = Color.FromArgb(0, 120, 212);
+
+    private readonly DashboardServisi _servis = new();
+
+    private readonly OzetKutusu _kutuSeri = new("Kazasız gün serisi");
+    private readonly OzetKutusu _kutuSemptom = new("Son 7 günün semptomları");
+    private readonly OzetKutusu _kutuTahlil = new("Referans dışı tahliller");
+    private readonly OzetKutusu _kutuUrun = new("Kayıtlı ürünler");
+
+    private readonly ChartControl _grafikGunluk = new();
+    private readonly ChartControl _grafikEnSik = new();
+    private readonly GridControl _gridTahlil = new();
+    private readonly GridView _gridTahlilView;
+    private readonly LabelControl _lblTahlilBaslik = new();
+
+    public override string Baslik => "Ana Sayfa";
+
+    public DashboardModul()
+    {
+        _gridTahlilView = TahliliHazirla();
+        GrafikleriHazirla();
+
+        _kutuSeri.Tiklandi += (_, _) => BaskaModulAc(new OgunGunluguModul());
+        _kutuSemptom.Tiklandi += (_, _) => BaskaModulAc(new SemptomTakibiModul());
+        _kutuTahlil.Tiklandi += (_, _) => BaskaModulAc(new TahlilTakibiModul());
+        _kutuUrun.Tiklandi += (_, _) => BaskaModulAc(new UrunKontrolModul());
+
+        // Düzen: 3 satır — kutucuklar (sabit), grafikler (esnek), tahlil listesi (sabit).
+        var duzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, 140));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));
+
+        var kutular = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = Padding.Empty };
+        for (int i = 0; i < 4; i++)
+            kutular.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        kutular.Controls.Add(_kutuSeri, 0, 0);
+        kutular.Controls.Add(_kutuSemptom, 1, 0);
+        kutular.Controls.Add(_kutuTahlil, 2, 0);
+        kutular.Controls.Add(_kutuUrun, 3, 0);
+
+        var grafikler = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+        grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
+        grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+        _grafikGunluk.Margin = _grafikEnSik.Margin = new Padding(6);
+        grafikler.Controls.Add(_grafikGunluk, 0, 0);
+        grafikler.Controls.Add(_grafikEnSik, 1, 0);
+
+        var tahlilAlani = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6) };
+        _lblTahlilBaslik.Dock = DockStyle.Top;
+        _lblTahlilBaslik.Padding = new Padding(0, 0, 0, 4);
+        _lblTahlilBaslik.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 10f, FontStyle.Bold);
+        tahlilAlani.Controls.Add(_gridTahlil);
+        tahlilAlani.Controls.Add(_lblTahlilBaslik);
+
+        duzen.Controls.Add(kutular, 0, 0);
+        duzen.Controls.Add(grafikler, 0, 1);
+        duzen.Controls.Add(tahlilAlani, 0, 2);
+        Controls.Add(duzen);
+    }
+
+    private void GrafikleriHazirla()
+    {
+        foreach (ChartControl grafik in new[] { _grafikGunluk, _grafikEnSik })
+        {
+            grafik.Dock = DockStyle.Fill;
+            grafik.Legend.Visibility = DefaultBoolean.False;
+            grafik.EmptyChartText.Text = "Bu dönemde semptom kaydı yok";
+            // Fare üzerindeyken dikey imleç çizgisi yerine küçük bir ipucu kutusu gösterilsin
+            // (imleç çizgisi gluten kazası çizgileriyle karışıyordu).
+            grafik.CrosshairEnabled = DefaultBoolean.False;
+            grafik.ToolTipEnabled = DefaultBoolean.True;
+        }
+        _grafikGunluk.Legend.Visibility = DefaultBoolean.True;
+        _grafikGunluk.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Right;
+        _grafikGunluk.Legend.AlignmentVertical = LegendAlignmentVertical.Top;
+    }
+
+    private GridView TahliliHazirla()
+    {
+        var gorunum = new GridView(_gridTahlil);
+        _gridTahlil.Dock = DockStyle.Fill;
+        _gridTahlil.MainView = gorunum;
+        gorunum.OptionsBehavior.Editable = false;
+        gorunum.OptionsView.ShowGroupPanel = false;
+        gorunum.OptionsView.ShowIndicator = false;
+        gorunum.OptionsDetail.EnableMasterViewMode = false;
+        gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+
+        gorunum.Columns.AddRange(new[]
+        {
+            Tablo.Sutun(nameof(TahlilKaydi.Tarih), "Tarih", 90),
+            Tablo.Sutun(nameof(TahlilKaydi.TestAdi), "Test", 160),
+            Tablo.Sutun(nameof(TahlilKaydi.Deger), "Sonuç", 100),
+            Tablo.Sutun(nameof(TahlilKaydi.RefAlt), "Referans", 140),
+            Tablo.Sutun(nameof(TahlilKaydi.Durum), "Durum", 100)
+        });
+        foreach (DevExpress.XtraGrid.Columns.GridColumn sutun in gorunum.Columns)
+            sutun.AppearanceCell.TextOptions.HAlignment = sutun.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Near;
+        gorunum.Columns[nameof(TahlilKaydi.Tarih)].DisplayFormat.FormatType = FormatType.DateTime;
+        gorunum.Columns[nameof(TahlilKaydi.Tarih)].DisplayFormat.FormatString = "dd.MM.yyyy";
+
+        gorunum.CustomColumnDisplayText += (_, e) =>
+        {
+            if (_gridTahlil.DataSource is not List<TahlilKaydi> liste || e.ListSourceRowIndex < 0 || e.ListSourceRowIndex >= liste.Count)
+                return;
+            TahlilKaydi t = liste[e.ListSourceRowIndex];
+            e.DisplayText = e.Column.FieldName switch
+            {
+                nameof(TahlilKaydi.Deger) => $"{t.Deger:0.###} {t.Birim}",
+                nameof(TahlilKaydi.RefAlt) => $"{t.RefAlt:0.###} – {t.RefUst:0.###} {t.Birim}",
+                nameof(TahlilKaydi.Durum) => TahlilGorunumu.DurumMetni(t.Durum),
+                _ => e.DisplayText
+            };
+        };
+        gorunum.RowCellStyle += (_, e) =>
+        {
+            if (e.Column.FieldName == nameof(TahlilKaydi.Durum) && gorunum.GetRow(e.RowHandle) is TahlilKaydi t)
+            {
+                e.Appearance.ForeColor = TahlilGorunumu.DurumRengi(t.Durum);
+                e.Appearance.FontStyleDelta = FontStyle.Bold;
+            }
+        };
+        gorunum.DoubleClick += (_, _) => BaskaModulAc(new TahlilTakibiModul());
+        return gorunum;
+    }
+
+    public override void Yenile()
+    {
+        try
+        {
+            DashboardOzeti ozet = _servis.OzetGetir();
+            KutulariDoldur(ozet);
+            GunlukGrafigiCiz(ozet.SonGunler);
+            EnSikGrafigiCiz(ozet.EnSikSemptomlar);
+
+            _gridTahlil.DataSource = ozet.NormalDisiTahliller;
+            _lblTahlilBaslik.Text = ozet.NormalDisiTahliller.Count == 0
+                ? "✓ Tüm testlerin son sonuçları referans aralığında"
+                : $"Referans aralığı dışındaki son tahlil sonuçları ({ozet.NormalDisiTahliller.Count})";
+            _lblTahlilBaslik.Appearance.ForeColor = ozet.NormalDisiTahliller.Count == 0 ? Yesil : DXSkinColors.ForeColors.ControlText;
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+        }
+    }
+
+    private void KutulariDoldur(DashboardOzeti o)
+    {
+        _kutuSeri.Goster($"{o.KazasizGunSerisi} gün",
+            o.BuAyKazaSayisi == 0 ? "Son 30 günde gluten kazası yok. Böyle devam! 🌾" : $"Son 30 günde {o.BuAyKazaSayisi} gluten kazası",
+            o.BuAyKazaSayisi == 0 ? Yesil : DXSkinColors.ForeColors.Warning);
+
+        string karsilastirma = o.BuHaftaSemptomSayisi.CompareTo(o.GecenHaftaSemptomSayisi) switch
+        {
+            < 0 => $"Geçen haftadan az ({o.GecenHaftaSemptomSayisi}) ↓",
+            > 0 => $"Geçen haftadan fazla ({o.GecenHaftaSemptomSayisi}) ↑",
+            _ => $"Geçen haftayla aynı ({o.GecenHaftaSemptomSayisi})"
+        };
+        _kutuSemptom.Goster($"{o.BuHaftaSemptomSayisi}",
+            o.BuHaftaSemptomSayisi == 0 ? "Bu hafta semptom yok · " + karsilastirma
+                                       : $"Ortalama şiddet {o.BuHaftaOrtalamaSiddet:0.0}/5 · {karsilastirma}",
+            o.BuHaftaSemptomSayisi > o.GecenHaftaSemptomSayisi ? DXSkinColors.ForeColors.Critical
+            : o.BuHaftaSemptomSayisi == 0 ? Yesil : Mavi);
+
+        int disari = o.NormalDisiTahliller.Count;
+        _kutuTahlil.Goster($"{disari}",
+            disari == 0 ? "Son sonuçların hepsi normal" : string.Join(", ", o.NormalDisiTahliller.Select(t => t.TestAdi).Take(3)),
+            disari == 0 ? Yesil : DXSkinColors.ForeColors.Critical);
+
+        _kutuUrun.Goster($"{o.UrunSayisi}",
+            $"{o.GlutensizUrunSayisi} tanesi glutensiz olarak işaretli",
+            Mavi);
+    }
+
+    /// <summary>
+    /// Son 30 gün: her gün için ortalama semptom şiddeti (çubuk);
+    /// gluten kazası olan günlere kırmızı kesikli dikey çizgi çekilir.
+    /// </summary>
+    private void GunlukGrafigiCiz(List<GunlukDurum> gunler)
+    {
+        _grafikGunluk.BeginInit();
+        try
+        {
+            _grafikGunluk.Series.Clear();
+            _grafikGunluk.Titles.Clear();
+            _grafikGunluk.Titles.Add(GrafikBasligi($"Son {DashboardServisi.GrafikGunSayisi} gün: semptom şiddeti ve gluten kazaları"));
+
+            var seri = new Series("Ortalama semptom şiddeti", ViewType.Bar) { ArgumentScaleType = ScaleType.DateTime };
+            seri.ToolTipPointPattern = "{A:dd.MM.yyyy}: ortalama şiddet {V:0.0}";
+            // Semptom olmayan günler çizilmez (eksende "0" çizgileri kalabalık yapıyordu);
+            // eksen yine de 30 günün tamamını gösterir (aşağıda WholeRange).
+            foreach (GunlukDurum g in gunler.Where(g => g.SemptomSayisi > 0))
+                seri.Points.Add(new SeriesPoint(g.Gun, g.OrtalamaSiddet));
+            if (seri.View is BarSeriesView cubuk)
+            {
+                cubuk.Color = Color.FromArgb(230, 160, 0);   // yıldızlarla aynı altın sarısı
+                cubuk.BarWidth = 0.7;
+            }
+            _grafikGunluk.Series.Add(seri);
+        }
+        finally
+        {
+            _grafikGunluk.EndInit();
+        }
+
+        // Eksen ayarları seri eklendikten ve EndInit'ten sonra yapılır:
+        // diyagram (eksenler) ancak o zaman oluşmuş olur.
+        if (_grafikGunluk.Diagram is not XYDiagram d)
+            return;
+        d.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Day;
+        d.AxisX.DateTimeScaleOptions.GridAlignment = DateTimeGridAlignment.Week;
+        d.AxisX.Label.TextPattern = "{A:dd.MM}";
+        if (gunler.Count > 0)
+        {
+            DateTime ilkGun = gunler[0].Gun.AddHours(-12), sonGun = gunler[^1].Gun.AddHours(12);
+            d.AxisX.WholeRange.SetMinMaxValues(ilkGun, sonGun);
+            d.AxisX.VisualRange.SetMinMaxValues(ilkGun, sonGun);
+        }
+        d.AxisY.WholeRange.SetMinMaxValues(0, 5);
+        d.AxisY.VisualRange.SetMinMaxValues(0, 5);
+        d.AxisY.Title.Text = "Şiddet (1–5)";
+        d.AxisY.Title.Visibility = DefaultBoolean.True;
+
+        d.AxisX.ConstantLines.Clear();
+        bool ilk = true;
+        foreach (GunlukDurum g in gunler.Where(g => g.GlutenKazasi))
+        {
+            var cizgi = new ConstantLine("Gluten kazası", g.Gun)
+            {
+                Color = DXSkinColors.ForeColors.Critical,
+                ShowInLegend = ilk,
+                LegendText = "Gluten kazası olan gün"
+            };
+            cizgi.LineStyle.DashStyle = DashStyle.Dash;
+            cizgi.LineStyle.Thickness = 2;
+            cizgi.Title.Visible = false;
+            d.AxisX.ConstantLines.Add(cizgi);
+            ilk = false;
+        }
+    }
+
+    private void EnSikGrafigiCiz(List<KeyValuePair<SemptomTipi, int>> enSik)
+    {
+        _grafikEnSik.BeginInit();
+        try
+        {
+            _grafikEnSik.Series.Clear();
+            _grafikEnSik.Titles.Clear();
+            _grafikEnSik.Titles.Add(GrafikBasligi("En sık semptomlar (30 gün)"));
+            if (enSik.Count == 0)
+                return;
+
+            var seri = new Series("Kez", ViewType.Bar);
+            // Çubuklar yukarıdan aşağı en sıktan aza sıralansın diye ters sırayla eklenir (grafik yatay).
+            foreach (var (tip, sayi) in Enumerable.Reverse(enSik))
+                seri.Points.Add(new SeriesPoint(tip.Metin(), sayi));
+            seri.LabelsVisibility = DefaultBoolean.True;
+            seri.Label.TextPattern = "{V}";
+            if (seri.View is BarSeriesView cubuk)
+            {
+                cubuk.Color = Mavi;
+                cubuk.BarWidth = 0.45;
+            }
+            _grafikEnSik.Series.Add(seri);
+        }
+        finally
+        {
+            _grafikEnSik.EndInit();
+        }
+
+        if (_grafikEnSik.Diagram is XYDiagram d)
+        {
+            d.Rotated = true;              // yatay çubuklar: uzun semptom adları okunur
+            d.AxisY.Visibility = DefaultBoolean.False;
+            d.AxisY.GridLines.Visible = false;
+        }
+    }
+
+    private static ChartTitle GrafikBasligi(string metin) =>
+        new() { Text = metin, Font = new Font(AppearanceObject.DefaultFont.FontFamily, 10.5f, FontStyle.Bold) };
+}

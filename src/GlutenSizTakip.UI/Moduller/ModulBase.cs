@@ -29,6 +29,14 @@ public abstract class ModulBase : XtraUserControl
     public event EventHandler? VeriDegisti;
 
     protected void VeriDegistiBildir() => VeriDegisti?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Modül başka bir ekranın açılmasını istediğinde tetiklenir (ör. ana sayfadaki kutucuğa tıklanınca).
+    /// Modül ana pencereyi tanımaz; sadece isteğini bildirir, ana pencere ekranı açar.
+    /// </summary>
+    public event EventHandler<ModulBase>? BaskaModulIstendi;
+
+    protected void BaskaModulAc(ModulBase modul) => BaskaModulIstendi?.Invoke(this, modul);
 }
 
 /// <summary>

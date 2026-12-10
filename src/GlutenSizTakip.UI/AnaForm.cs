@@ -30,7 +30,7 @@ public class AnaForm : RibbonForm
     public AnaForm()
     {
         ArayuzuOlustur();
-        Load += (_, _) => ModulAc(new OgunGunluguModul());
+        Load += (_, _) => ModulAc(new DashboardModul());
     }
 
     private void ArayuzuOlustur()
@@ -48,6 +48,7 @@ public class AnaForm : RibbonForm
 
         // Modüller grubu: her düğme bir ekran açar.
         var grpModuller = new RibbonPageGroup("Modüller") { AllowTextClipping = false };
+        grpModuller.ItemLinks.Add(Dugme("Ana Sayfa", Ikonlar.AnaSayfa, () => ModulAc(new DashboardModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Ürün Kontrol", Ikonlar.Barkod, () => ModulAc(new UrunKontrolModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Öğün Günlüğü", Ikonlar.Ogun, () => ModulAc(new OgunGunluguModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Semptomlar", Ikonlar.Semptom, () => ModulAc(new SemptomTakibiModul()), buyuk: true));
@@ -120,12 +121,14 @@ public class AnaForm : RibbonForm
             if (_aktifModul != null)
             {
                 _aktifModul.VeriDegisti -= Modul_VeriDegisti;
+                _aktifModul.BaskaModulIstendi -= Modul_BaskaModulIstendi;
                 _modulPaneli.Controls.Remove(_aktifModul);
                 _aktifModul.Dispose();
             }
 
             _aktifModul = modul;
             modul.VeriDegisti += Modul_VeriDegisti;
+            modul.BaskaModulIstendi += Modul_BaskaModulIstendi;
             _modulPaneli.Controls.Add(modul);
             _modulPaneli.ResumeLayout();
 
@@ -143,6 +146,14 @@ public class AnaForm : RibbonForm
     }
 
     private void Modul_VeriDegisti(object? sender, EventArgs e) => DurumCubugunuGuncelle();
+
+    /// <summary>
+    /// Bir modül (ör. ana sayfa kutucuğu) başka ekran istediğinde onu açar.
+    /// BeginInvoke: istek, kapatılacak modülün kendi olayının içinden gelir;
+    /// modülü o olay bitmeden kapatmamak için açma işlemi bir sonraki adıma bırakılır.
+    /// </summary>
+    private void Modul_BaskaModulIstendi(object? sender, ModulBase yeniModul) =>
+        BeginInvoke(() => ModulAc(yeniModul));
 
     private void DurumCubugunuGuncelle()
     {

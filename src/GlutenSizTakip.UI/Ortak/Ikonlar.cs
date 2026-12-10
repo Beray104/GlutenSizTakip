@@ -16,6 +16,7 @@ public static class Ikonlar
     public const string Ogun = "svgimages/icon%20builder/travel_restaurant.svg";
     public const string Semptom = "svgimages/outlook%20inspired/doctor.svg";
     public const string Tahlil = "svgimages/dashboards/chartline.svg";
+    public const string AnaSayfa = "svgimages/business%20objects/bo_dashboard.svg";
     public const string Asistan = "svgimages/xaf/action_ai.svg";
     public const string Gonder = "svgimages/icon%20builder/actions_send.svg";
     public const string Barkod = "svgimages/icon%20builder/shopping_barcode.svg";
