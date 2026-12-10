@@ -60,6 +60,10 @@ public class AnaForm : RibbonForm
         grpYapayZeka.ItemLinks.Add(Dugme("Asistan", Ikonlar.Asistan, () => ModulAc(new AsistanModul()), buyuk: true));
         sayfa.Groups.Add(grpYapayZeka);
 
+        var grpRapor = new RibbonPageGroup("Rapor") { AllowTextClipping = false };
+        grpRapor.ItemLinks.Add(Dugme("Sağlık Raporu", Ikonlar.Pdf, RaporAc, buyuk: true));
+        sayfa.Groups.Add(grpRapor);
+
         // Kayıt grubu: açık modüle göre çalışır (ICrudModul).
         var grpKayit = new RibbonPageGroup("Kayıt") { AllowTextClipping = false };
         _btnYeni = Dugme("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit(), buyuk: true);
@@ -146,6 +150,13 @@ public class AnaForm : RibbonForm
     }
 
     private void Modul_VeriDegisti(object? sender, EventArgs e) => DurumCubugunuGuncelle();
+
+    /// <summary>Doktora götürülecek PDF sağlık raporunun penceresini açar.</summary>
+    private void RaporAc()
+    {
+        using var form = new Formlar.RaporForm();
+        form.ShowDialog(this);
+    }
 
     /// <summary>
     /// Bir modül (ör. ana sayfa kutucuğu) başka ekran istediğinde onu açar.
