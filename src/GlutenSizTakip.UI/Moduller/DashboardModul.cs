@@ -27,6 +27,7 @@ public class DashboardModul : ModulBase
     private readonly OzetKutusu _kutuSemptom = new("Son 7 günün semptomları");
     private readonly OzetKutusu _kutuTahlil = new("Referans dışı tahliller");
     private readonly OzetKutusu _kutuUrun = new("Kayıtlı ürünler");
+    private readonly OzetKutusu _kutuTakviye = new("Bugünkü takviyeler");
 
     private readonly ChartControl _grafikGunluk = new();
     private readonly ChartControl _grafikEnSik = new();
@@ -45,6 +46,7 @@ public class DashboardModul : ModulBase
         _kutuSemptom.Tiklandi += (_, _) => BaskaModulAc(new SemptomTakibiModul());
         _kutuTahlil.Tiklandi += (_, _) => BaskaModulAc(new TahlilTakibiModul());
         _kutuUrun.Tiklandi += (_, _) => BaskaModulAc(new UrunKontrolModul());
+        _kutuTakviye.Tiklandi += (_, _) => BaskaModulAc(new TakviyeModul());
 
         // Düzen: 3 satır — kutucuklar (sabit), grafikler (esnek), tahlil listesi (sabit).
         var duzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
@@ -52,13 +54,14 @@ public class DashboardModul : ModulBase
         duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));
 
-        var kutular = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = Padding.Empty };
-        for (int i = 0; i < 4; i++)
-            kutular.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        var kutular = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = Padding.Empty };
+        for (int i = 0; i < 5; i++)
+            kutular.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
         kutular.Controls.Add(_kutuSeri, 0, 0);
         kutular.Controls.Add(_kutuSemptom, 1, 0);
         kutular.Controls.Add(_kutuTahlil, 2, 0);
-        kutular.Controls.Add(_kutuUrun, 3, 0);
+        kutular.Controls.Add(_kutuTakviye, 3, 0);
+        kutular.Controls.Add(_kutuUrun, 4, 0);
 
         var grafikler = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
@@ -193,6 +196,16 @@ public class DashboardModul : ModulBase
         _kutuUrun.Goster($"{o.UrunSayisi}",
             $"{o.GlutensizUrunSayisi} tanesi glutensiz olarak işaretli",
             Mavi);
+
+        var tk = o.AktifTakviyeler;
+        int alinan = tk.Count(d => d.BugunAlindi);
+        var geciken = tk.Where(d => d.Gecikti).Select(d => d.Takviye.Ad).ToList();
+        _kutuTakviye.Goster(tk.Count == 0 ? "—" : $"{alinan}/{tk.Count}",
+            tk.Count == 0 ? "Takviye eklenmedi"
+            : alinan == tk.Count ? "Hepsi alındı ✓"
+            : geciken.Count > 0 ? "Saati geçti: " + string.Join(", ", geciken)
+            : "Alınmayan: " + string.Join(", ", tk.Where(d => !d.BugunAlindi).Select(d => d.Takviye.Ad)),
+            tk.Count == 0 ? Mavi : alinan == tk.Count ? Yesil : geciken.Count > 0 ? DXSkinColors.ForeColors.Warning : Mavi);
     }
 
     /// <summary>

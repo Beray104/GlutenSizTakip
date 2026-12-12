@@ -161,6 +161,62 @@ namespace GlutenSizTakip.DataAccess.Migrations
                     b.ToTable("Tahliller", (string)null);
                 });
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Takviye", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("BaslangicTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Doz")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<TimeSpan?>("Saat")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Takviyeler", (string)null);
+                });
+
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.TakviyeAlimi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("TakviyeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TakviyeId", "Tarih");
+
+                    b.ToTable("TakviyeAlimlari", (string)null);
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Urun", b =>
                 {
                     b.Property<int>("Id")
@@ -214,9 +270,25 @@ namespace GlutenSizTakip.DataAccess.Migrations
                     b.Navigation("Ogun");
                 });
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.TakviyeAlimi", b =>
+                {
+                    b.HasOne("GlutenSizTakip.Entities.Concrete.Takviye", "Takviye")
+                        .WithMany("Alimlar")
+                        .HasForeignKey("TakviyeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Takviye");
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.OgunKaydi", b =>
                 {
                     b.Navigation("Semptomlar");
+                });
+
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Takviye", b =>
+                {
+                    b.Navigation("Alimlar");
                 });
 #pragma warning restore 612, 618
         }

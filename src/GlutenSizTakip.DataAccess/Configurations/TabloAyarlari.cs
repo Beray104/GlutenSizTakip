@@ -67,3 +67,35 @@ public class SohbetMesajiConfiguration : IEntityTypeConfiguration<SohbetMesaji>
         builder.HasIndex(m => m.Tarih);   // geçmiş tarihe göre sıralı okunur
     }
 }
+
+public class TakviyeConfiguration : IEntityTypeConfiguration<Takviye>
+{
+    public void Configure(EntityTypeBuilder<Takviye> builder)
+    {
+        builder.ToTable("Takviyeler");
+        builder.HasKey(t => t.Id);
+        builder.Property(t => t.Ad).IsRequired().HasMaxLength(Takviye.AdUzunlugu);
+        builder.Property(t => t.Doz).HasMaxLength(Takviye.DozUzunlugu);
+        builder.Property(t => t.Not).HasMaxLength(500);
+        builder.Property(t => t.BaslangicTarihi).HasColumnType("date");
+        builder.Ignore(t => t.Ozet);           // hesaplanan özellik, tabloda sütunu yok
+        builder.Ignore(t => t.RaporBolumu);
+
+        // Bir takviyenin çok sayıda alım kaydı olur (bire-çok).
+        // Takviye silinirse alım geçmişi de silinir.
+        builder.HasMany(t => t.Alimlar)
+               .WithOne(a => a.Takviye)
+               .HasForeignKey(a => a.TakviyeId)
+               .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class TakviyeAlimiConfiguration : IEntityTypeConfiguration<TakviyeAlimi>
+{
+    public void Configure(EntityTypeBuilder<TakviyeAlimi> builder)
+    {
+        builder.ToTable("TakviyeAlimlari");
+        builder.HasKey(a => a.Id);
+        builder.HasIndex(a => new { a.TakviyeId, a.Tarih });   // "bugün alındı mı" sorgusu hızlı olsun
+    }
+}

@@ -18,7 +18,8 @@ public record DashboardOzeti(
     int UrunSayisi,
     int GlutensizUrunSayisi,
     List<GunlukDurum> SonGunler,
-    List<KeyValuePair<SemptomTipi, int>> EnSikSemptomlar);
+    List<KeyValuePair<SemptomTipi, int>> EnSikSemptomlar,
+    List<TakviyeDurumu> AktifTakviyeler);
 
 /// <summary>
 /// Ana sayfa (dashboard) için diğer servislerden özet bilgileri toplar.
@@ -33,11 +34,15 @@ public class DashboardServisi
     private readonly SemptomServisi _semptomlar;
     private readonly TahlilServisi _tahliller;
     private readonly UrunServisi _urunler;
+    private readonly TakviyeServisi _takviyeler;
 
-    public DashboardServisi() : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi()) { }
+    public DashboardServisi()
+        : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi(), new TakviyeServisi()) { }
 
-    public DashboardServisi(OgunServisi ogunler, SemptomServisi semptomlar, TahlilServisi tahliller, UrunServisi urunler)
+    public DashboardServisi(OgunServisi ogunler, SemptomServisi semptomlar, TahlilServisi tahliller,
+                            UrunServisi urunler, TakviyeServisi takviyeler)
     {
+        _takviyeler = takviyeler;
         _ogunler = ogunler;
         _semptomlar = semptomlar;
         _tahliller = tahliller;
@@ -70,7 +75,8 @@ public class DashboardServisi
             UrunSayisi: urunler.Count,
             GlutensizUrunSayisi: urunler.Count(u => u.GlutenDurumu == GlutenDurumu.Glutensiz),
             SonGunler: GunlukDurumlar(grafikBasi, bugun, semptomlar, ogunler),
-            EnSikSemptomlar: _semptomlar.EnSikSemptomlar(grafikBasi, bugun).Take(6).ToList());
+            EnSikSemptomlar: _semptomlar.EnSikSemptomlar(grafikBasi, bugun).Take(6).ToList(),
+            AktifTakviyeler: _takviyeler.DurumlariGetir().Where(d => d.Takviye.Aktif).ToList());
     }
 
     /// <summary>Aralıktaki her gün için (kayıt olmayan günler dahil) semptom ve kaza bilgisi.</summary>

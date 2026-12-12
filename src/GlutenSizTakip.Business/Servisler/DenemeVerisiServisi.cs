@@ -5,9 +5,9 @@ using GlutenSizTakip.Entities.Enums;
 namespace GlutenSizTakip.Business.Servisler;
 
 /// <summary>Örnek veri ekleme sonucunda kaç kayıt oluşturulduğu.</summary>
-public record DenemeVerisiSonucu(int Ogun, int Semptom, int Tahlil, int Urun)
+public record DenemeVerisiSonucu(int Ogun, int Semptom, int Tahlil, int Urun, int Takviye)
 {
-    public int Toplam => Ogun + Semptom + Tahlil + Urun;
+    public int Toplam => Ogun + Semptom + Tahlil + Urun + Takviye;
 }
 
 /// <summary>
@@ -15,7 +15,8 @@ public record DenemeVerisiSonucu(int Ogun, int Semptom, int Tahlil, int Urun)
 /// - Son 45 günün öğünleri; aralarında 3 gluten kazası,
 /// - kazalardan birkaç saat sonra başlayan ve o öğüne bağlı semptomlar, ara sıra hafif semptomlar,
 /// - 3 kontrolde iyileşme gösteren tahliller (glutensiz diyetle tTG-IgA düşer, ferritin yükselir),
-/// - birkaç örnek ürün.
+/// - birkaç örnek ürün,
+/// - 3 takviye ve son 45 günün alım geçmişi (ara sıra unutulmuş günlerle).
 /// Örnek kayıtların notu <see cref="Isaret"/> ile başlar; böylece gerçek kayıtlara dokunmadan silinebilir.
 /// Kayıtlar normal servislerle eklenir, yani doğrulama kuralları örnek veride de çalışır.
 /// </summary>
@@ -31,11 +32,15 @@ public class DenemeVerisiServisi
     private readonly SemptomServisi _semptomlar;
     private readonly TahlilServisi _tahliller;
     private readonly UrunServisi _urunler;
+    private readonly TakviyeServisi _takviyeler;
 
-    public DenemeVerisiServisi() : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi()) { }
+    public DenemeVerisiServisi()
+        : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi(), new TakviyeServisi()) { }
 
-    public DenemeVerisiServisi(OgunServisi ogunler, SemptomServisi semptomlar, TahlilServisi tahliller, UrunServisi urunler)
+    public DenemeVerisiServisi(OgunServisi ogunler, SemptomServisi semptomlar, TahlilServisi tahliller,
+                               UrunServisi urunler, TakviyeServisi takviyeler)
     {
+        _takviyeler = takviyeler;
         _ogunler = ogunler;
         _semptomlar = semptomlar;
         _tahliller = tahliller;
@@ -48,7 +53,8 @@ public class DenemeVerisiServisi
 
     /// <summary>Veritabanında daha önce eklenmiş örnek veri var mı?</summary>
     public bool OrnekVeriVarMi() =>
-        _ogunler.Listele().Any(OrnekMi) || _tahliller.Listele().Any(OrnekMi);
+        _ogunler.Listele().Any(OrnekMi) || _tahliller.Listele().Any(OrnekMi) ||
+        _takviyeler.Listele().Any(t => t.Not?.StartsWith(Isaret) == true);
 
     public DenemeVerisiSonucu Ekle()
     {
@@ -118,7 +124,8 @@ public class DenemeVerisiServisi
 
         int tahlilSayisi = TahlilleriEkle();
         int urunSayisi = UrunleriEkle();
-        return new DenemeVerisiSonucu(ogunSayisi, semptomSayisi, tahlilSayisi, urunSayisi);
+        int takviyeSayisi = TakviyeleriEkle(rnd);
+        return new DenemeVerisiSonucu(ogunSayisi, semptomSayisi, tahlilSayisi, urunSayisi, takviyeSayisi);
     }
 
     /// <summary>Gluten kazasından 3–30 saat sonra başlayan, kazaya bağlı 3–4 semptom.</summary>
@@ -220,6 +227,36 @@ public class DenemeVerisiServisi
         return adet;
     }
 
+    /// <summary>
+    /// Doktorun önerdiği 3 takviye. Geçmiş günlerin çoğunda alınmış, arada unutulmuş günler var (gerçekçi uyum %80–95).
+    /// Bugünkü alım işaretlenmez: demoda "Bugün alındı" kutusuna tıklanarak gösterilebilir.
+    /// </summary>
+    private int TakviyeleriEkle(Random rnd)
+    {
+        (string Ad, string Doz, int Saat, double UnutmaOlasiligi, string NotMetni)[] liste =
+        {
+            ("Demir", "1 tablet", 8, 0.15, "Aç karnına, portakal suyuyla"),
+            ("D vitamini", "1000 IU", 9, 0.08, "Kahvaltıdan sonra"),
+            ("B12 vitamini", "1 dilaltı tablet", 21, 0.20, "Akşam yemeğinden sonra")
+        };
+        foreach (var t in liste)
+        {
+            Takviye takviye = _takviyeler.Ekle(new Takviye
+            {
+                Ad = t.Ad,
+                Doz = t.Doz,
+                Saat = TimeSpan.FromHours(t.Saat),
+                BaslangicTarihi = DateTime.Today.AddDays(-GunSayisi),
+                Aktif = true,
+                Not = Not(t.NotMetni)
+            });
+            for (int gunOnce = GunSayisi; gunOnce >= 1; gunOnce--)
+                if (rnd.NextDouble() >= t.UnutmaOlasiligi)
+                    _takviyeler.AlimEkle(takviye.Id, DateTime.Today.AddDays(-gunOnce).AddHours(t.Saat).AddMinutes(rnd.Next(0, 40)));
+        }
+        return liste.Length;
+    }
+
     /// <summary>Sadece örnek kayıtları siler; kullanıcının kendi kayıtlarına dokunmaz. Silinen kayıt sayısını döner.</summary>
     public int Sil()
     {
@@ -228,6 +265,11 @@ public class DenemeVerisiServisi
         foreach (SemptomKaydi s in _semptomlar.Listele().Where(OrnekMi)) { _semptomlar.Sil(s.Id); adet++; }
         foreach (OgunKaydi o in _ogunler.Listele().Where(OrnekMi)) { _ogunler.Sil(o.Id); adet++; }
         foreach (TahlilKaydi t in _tahliller.Listele().Where(OrnekMi)) { _tahliller.Sil(t.Id); adet++; }
+        foreach (Takviye t in _takviyeler.Listele().Where(t => t.Not?.StartsWith(Isaret) == true))
+        {
+            _takviyeler.Sil(t.Id);   // alım geçmişi de silinir (cascade)
+            adet++;
+        }
         foreach (Urun u in _urunler.Listele().Where(u => u.Barkod.StartsWith(BarkodOneki) && u.Ad.EndsWith("(örnek)")))
         {
             _urunler.Sil(u.Id);

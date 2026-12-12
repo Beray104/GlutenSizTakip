@@ -15,6 +15,8 @@ public class GlutenSizContext : DbContext
     public DbSet<SemptomKaydi> Semptomlar => Set<SemptomKaydi>();
     public DbSet<TahlilKaydi> Tahliller => Set<TahlilKaydi>();
     public DbSet<SohbetMesaji> SohbetMesajlari => Set<SohbetMesaji>();
+    public DbSet<Takviye> Takviyeler => Set<Takviye>();
+    public DbSet<TakviyeAlimi> TakviyeAlimlari => Set<TakviyeAlimi>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
