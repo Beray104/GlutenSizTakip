@@ -64,6 +64,12 @@ public class AnaForm : RibbonForm
         grpRapor.ItemLinks.Add(Dugme("Sağlık Raporu", Ikonlar.Pdf, RaporAc, buyuk: true));
         sayfa.Groups.Add(grpRapor);
 
+        // Demo için örnek veri: ekranları (grafikler, rapor) dolu göstermek için.
+        var grpOrnek = new RibbonPageGroup("Örnek Veri") { AllowTextClipping = false };
+        grpOrnek.ItemLinks.Add(Dugme("Örnek veri ekle", Ikonlar.Ekle, OrnekVeriEkle));
+        grpOrnek.ItemLinks.Add(Dugme("Örnek veriyi sil", Ikonlar.Sil, OrnekVeriSil));
+        sayfa.Groups.Add(grpOrnek);
+
         // Kayıt grubu: açık modüle göre çalışır (ICrudModul).
         var grpKayit = new RibbonPageGroup("Kayıt") { AllowTextClipping = false };
         _btnYeni = Dugme("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit(), buyuk: true);
@@ -150,6 +156,50 @@ public class AnaForm : RibbonForm
     }
 
     private void Modul_VeriDegisti(object? sender, EventArgs e) => DurumCubugunuGuncelle();
+
+    private void OrnekVeriEkle()
+    {
+        var servis = new DenemeVerisiServisi();
+        if (servis.OrnekVeriVarMi())
+        {
+            Mesaj.Uyari("Örnek veri zaten eklenmiş. Yeniden eklemek için önce \"Örnek veriyi sil\" düğmesini kullanın.");
+            return;
+        }
+        if (!Mesaj.Onay($"Son {DenemeVerisiServisi.GunSayisi} güne ait örnek öğün, semptom, tahlil ve ürün kayıtları eklenecek.\n" +
+                        $"Kendi kayıtlarınız silinmez; örnek kayıtların notunda \"{DenemeVerisiServisi.Isaret}\" yazar ve " +
+                        "istediğiniz zaman \"Örnek veriyi sil\" ile kaldırılabilir.\n\nDevam edilsin mi?"))
+            return;
+
+        Cursor = Cursors.WaitCursor;
+        DenemeVerisiSonucu sonuc;
+        try { sonuc = servis.Ekle(); }
+        finally { Cursor = Cursors.Default; }
+
+        AktifModuluYenile();
+        Mesaj.Bilgi($"{sonuc.Toplam} örnek kayıt eklendi:\n" +
+                    $"• {sonuc.Ogun} öğün\n• {sonuc.Semptom} semptom\n• {sonuc.Tahlil} tahlil\n• {sonuc.Urun} ürün");
+    }
+
+    private void OrnekVeriSil()
+    {
+        if (!Mesaj.Onay($"Notunda \"{DenemeVerisiServisi.Isaret}\" yazan tüm örnek kayıtlar ve örnek ürünler silinecek.\n" +
+                        "Kendi girdiğiniz kayıtlara dokunulmaz.\n\nDevam edilsin mi?"))
+            return;
+
+        Cursor = Cursors.WaitCursor;
+        int adet;
+        try { adet = new DenemeVerisiServisi().Sil(); }
+        finally { Cursor = Cursors.Default; }
+
+        AktifModuluYenile();
+        Mesaj.Bilgi(adet == 0 ? "Silinecek örnek kayıt bulunamadı." : $"{adet} örnek kayıt silindi.");
+    }
+
+    private void AktifModuluYenile()
+    {
+        _aktifModul?.Yenile();
+        DurumCubugunuGuncelle();
+    }
 
     /// <summary>Doktora götürülecek PDF sağlık raporunun penceresini açar.</summary>
     private void RaporAc()
