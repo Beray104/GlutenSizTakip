@@ -26,7 +26,7 @@ public class DashboardModul : ModulBase
     private readonly OzetKutusu _kutuSeri = new("Kazasız gün serisi");
     private readonly OzetKutusu _kutuSemptom = new("Son 7 günün semptomları");
     private readonly OzetKutusu _kutuTahlil = new("Referans dışı tahliller");
-    private readonly OzetKutusu _kutuUrun = new("Kayıtlı ürünler");
+    private readonly OzetKutusu _kutuRandevu = new("Sonraki randevu");
     private readonly OzetKutusu _kutuTakviye = new("Bugünkü takviyeler");
 
     private readonly ChartControl _grafikGunluk = new();
@@ -45,7 +45,7 @@ public class DashboardModul : ModulBase
         _kutuSeri.Tiklandi += (_, _) => BaskaModulAc(new OgunGunluguModul());
         _kutuSemptom.Tiklandi += (_, _) => BaskaModulAc(new SemptomTakibiModul());
         _kutuTahlil.Tiklandi += (_, _) => BaskaModulAc(new TahlilTakibiModul());
-        _kutuUrun.Tiklandi += (_, _) => BaskaModulAc(new UrunKontrolModul());
+        _kutuRandevu.Tiklandi += (_, _) => BaskaModulAc(new TakvimModul());
         _kutuTakviye.Tiklandi += (_, _) => BaskaModulAc(new TakviyeModul());
 
         // Düzen: 3 satır — kutucuklar (sabit), grafikler (esnek), tahlil listesi (sabit).
@@ -61,7 +61,7 @@ public class DashboardModul : ModulBase
         kutular.Controls.Add(_kutuSemptom, 1, 0);
         kutular.Controls.Add(_kutuTahlil, 2, 0);
         kutular.Controls.Add(_kutuTakviye, 3, 0);
-        kutular.Controls.Add(_kutuUrun, 4, 0);
+        kutular.Controls.Add(_kutuRandevu, 4, 0);
 
         var grafikler = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
@@ -193,9 +193,16 @@ public class DashboardModul : ModulBase
             disari == 0 ? "Son sonuçların hepsi normal" : string.Join(", ", o.NormalDisiTahliller.Select(t => t.TestAdi).Take(3)),
             disari == 0 ? Yesil : DXSkinColors.ForeColors.Critical);
 
-        _kutuUrun.Goster($"{o.UrunSayisi}",
-            $"{o.GlutensizUrunSayisi} tanesi glutensiz olarak işaretli",
-            Mavi);
+        // Ürün sayısı yerine sonraki randevu gösterilir (sağlık takibi için daha anlamlı).
+        if (o.SonrakiRandevu is { } r)
+        {
+            int kalan = (r.Baslangic.Date - DateTime.Today).Days;
+            _kutuRandevu.Goster(kalan == 0 ? "Bugün" : kalan == 1 ? "Yarın" : $"{kalan} gün",
+                $"{r.Baslangic:dd.MM HH:mm} · {r.Baslik}",
+                kalan <= 2 ? DXSkinColors.ForeColors.Warning : Mavi);
+        }
+        else
+            _kutuRandevu.Goster("—", "Planlanmış randevu yok. Eklemek için tıklayın.", Mavi);
 
         var tk = o.AktifTakviyeler;
         int alinan = tk.Count(d => d.BugunAlindi);

@@ -5,9 +5,9 @@ using GlutenSizTakip.Entities.Enums;
 namespace GlutenSizTakip.Business.Servisler;
 
 /// <summary>Örnek veri ekleme sonucunda kaç kayıt oluşturulduğu.</summary>
-public record DenemeVerisiSonucu(int Ogun, int Semptom, int Tahlil, int Urun, int Takviye)
+public record DenemeVerisiSonucu(int Ogun, int Semptom, int Tahlil, int Urun, int Takviye, int Randevu)
 {
-    public int Toplam => Ogun + Semptom + Tahlil + Urun + Takviye;
+    public int Toplam => Ogun + Semptom + Tahlil + Urun + Takviye + Randevu;
 }
 
 /// <summary>
@@ -16,7 +16,8 @@ public record DenemeVerisiSonucu(int Ogun, int Semptom, int Tahlil, int Urun, in
 /// - kazalardan birkaç saat sonra başlayan ve o öğüne bağlı semptomlar, ara sıra hafif semptomlar,
 /// - 3 kontrolde iyileşme gösteren tahliller (glutensiz diyetle tTG-IgA düşer, ferritin yükselir),
 /// - birkaç örnek ürün,
-/// - 3 takviye ve son 45 günün alım geçmişi (ara sıra unutulmuş günlerle).
+/// - 3 takviye ve son 45 günün alım geçmişi (ara sıra unutulmuş günlerle),
+/// - geçmiş (tamamlanmış) ve yaklaşan doktor / tahlil / diyetisyen randevuları.
 /// Örnek kayıtların notu <see cref="Isaret"/> ile başlar; böylece gerçek kayıtlara dokunmadan silinebilir.
 /// Kayıtlar normal servislerle eklenir, yani doğrulama kuralları örnek veride de çalışır.
 /// </summary>
@@ -33,13 +34,16 @@ public class DenemeVerisiServisi
     private readonly TahlilServisi _tahliller;
     private readonly UrunServisi _urunler;
     private readonly TakviyeServisi _takviyeler;
+    private readonly RandevuServisi _randevular;
 
     public DenemeVerisiServisi()
-        : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi(), new TakviyeServisi()) { }
+        : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi(),
+               new TakviyeServisi(), new RandevuServisi()) { }
 
     public DenemeVerisiServisi(OgunServisi ogunler, SemptomServisi semptomlar, TahlilServisi tahliller,
-                               UrunServisi urunler, TakviyeServisi takviyeler)
+                               UrunServisi urunler, TakviyeServisi takviyeler, RandevuServisi randevular)
     {
+        _randevular = randevular;
         _takviyeler = takviyeler;
         _ogunler = ogunler;
         _semptomlar = semptomlar;
@@ -54,7 +58,8 @@ public class DenemeVerisiServisi
     /// <summary>Veritabanında daha önce eklenmiş örnek veri var mı?</summary>
     public bool OrnekVeriVarMi() =>
         _ogunler.Listele().Any(OrnekMi) || _tahliller.Listele().Any(OrnekMi) ||
-        _takviyeler.Listele().Any(t => t.Not?.StartsWith(Isaret) == true);
+        _takviyeler.Listele().Any(t => t.Not?.StartsWith(Isaret) == true) ||
+        _randevular.Listele().Any(r => r.Not?.StartsWith(Isaret) == true);
 
     public DenemeVerisiSonucu Ekle()
     {
@@ -125,7 +130,8 @@ public class DenemeVerisiServisi
         int tahlilSayisi = TahlilleriEkle();
         int urunSayisi = UrunleriEkle();
         int takviyeSayisi = TakviyeleriEkle(rnd);
-        return new DenemeVerisiSonucu(ogunSayisi, semptomSayisi, tahlilSayisi, urunSayisi, takviyeSayisi);
+        int randevuSayisi = RandevulariEkle();
+        return new DenemeVerisiSonucu(ogunSayisi, semptomSayisi, tahlilSayisi, urunSayisi, takviyeSayisi, randevuSayisi);
     }
 
     /// <summary>Gluten kazasından 3–30 saat sonra başlayan, kazaya bağlı 3–4 semptom.</summary>
@@ -257,6 +263,41 @@ public class DenemeVerisiServisi
         return liste.Length;
     }
 
+    /// <summary>
+    /// Tahlil günleriyle uyumlu randevular: 6 ay / 3 ay / 1 hafta önceki tahliller ve kontroller (tamamlandı),
+    /// ileride bir kontrol, bir diyetisyen görüşmesi ve 3 ay sonraki tahlil.
+    /// </summary>
+    private int RandevulariEkle()
+    {
+        DateTime Gun(int fark, int saat, int dakika = 0) => DateTime.Today.AddDays(fark).AddHours(saat).AddMinutes(dakika);
+        (RandevuTuru Tur, string Baslik, DateTime Bas, int Dakika, string? Yer, string? Doktor, string? NotMetni)[] liste =
+        {
+            (RandevuTuru.Tahlil, "Kan tahlili (tTG-IgA, ferritin, B12, D vitamini)", Gun(-180, 8, 30), 30, "Örnek Hastanesi Laboratuvarı", null, "Aç karnına"),
+            (RandevuTuru.DoktorKontrolu, "Gastroenteroloji kontrolü", Gun(-176, 10), 30, "Örnek Hastanesi", "Dr. Örnek Hekim", "Tahlil sonuçları değerlendirildi, takviyeler başlandı"),
+            (RandevuTuru.Tahlil, "Kontrol tahlili", Gun(-90, 8, 30), 30, "Örnek Hastanesi Laboratuvarı", null, null),
+            (RandevuTuru.Diyetisyen, "Diyetisyen görüşmesi", Gun(-60, 14), 45, "Örnek Beslenme Polikliniği", null, "Gizli gluten kaynakları konuşuldu"),
+            (RandevuTuru.Tahlil, "Kontrol tahlili", Gun(-6, 8, 30), 30, "Örnek Hastanesi Laboratuvarı", null, null),
+            (RandevuTuru.DoktorKontrolu, "Gastroenteroloji kontrolü", Gun(5, 10, 30), 30, "Örnek Hastanesi", "Dr. Örnek Hekim", "Son tahlil sonuçlarını ve PDF raporu götür"),
+            (RandevuTuru.Diyetisyen, "Diyetisyen görüşmesi", Gun(19, 15), 45, "Örnek Beslenme Polikliniği", null, null),
+            (RandevuTuru.Tahlil, "3 aylık kontrol tahlili", Gun(84, 8, 30), 30, "Örnek Hastanesi Laboratuvarı", null, "Aç karnına")
+        };
+        foreach (var r in liste)
+        {
+            _randevular.Ekle(new Randevu
+            {
+                Tur = r.Tur,
+                Baslik = r.Baslik,
+                Baslangic = r.Bas,
+                Bitis = r.Bas.AddMinutes(r.Dakika),
+                Yer = r.Yer,
+                Doktor = r.Doktor,
+                Tamamlandi = r.Bas < DateTime.Now,
+                Not = Not(r.NotMetni)
+            });
+        }
+        return liste.Length;
+    }
+
     /// <summary>Sadece örnek kayıtları siler; kullanıcının kendi kayıtlarına dokunmaz. Silinen kayıt sayısını döner.</summary>
     public int Sil()
     {
@@ -265,6 +306,11 @@ public class DenemeVerisiServisi
         foreach (SemptomKaydi s in _semptomlar.Listele().Where(OrnekMi)) { _semptomlar.Sil(s.Id); adet++; }
         foreach (OgunKaydi o in _ogunler.Listele().Where(OrnekMi)) { _ogunler.Sil(o.Id); adet++; }
         foreach (TahlilKaydi t in _tahliller.Listele().Where(OrnekMi)) { _tahliller.Sil(t.Id); adet++; }
+        foreach (Randevu r in _randevular.Listele().Where(r => r.Not?.StartsWith(Isaret) == true))
+        {
+            _randevular.Sil(r.Id);
+            adet++;
+        }
         foreach (Takviye t in _takviyeler.Listele().Where(t => t.Not?.StartsWith(Isaret) == true))
         {
             _takviyeler.Sil(t.Id);   // alım geçmişi de silinir (cascade)

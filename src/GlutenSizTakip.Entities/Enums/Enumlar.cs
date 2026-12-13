@@ -52,3 +52,13 @@ public enum SohbetRolu
     Kullanici = 0,
     Asistan = 1
 }
+
+/// <summary>Takvimdeki randevunun türü (renk ve simge buna göre seçilir).</summary>
+public enum RandevuTuru
+{
+    DoktorKontrolu = 0,
+    Tahlil = 1,
+    Diyetisyen = 2,
+    Endoskopi = 3,
+    Diger = 99
+}

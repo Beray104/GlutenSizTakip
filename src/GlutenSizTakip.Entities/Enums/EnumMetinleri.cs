@@ -48,4 +48,13 @@ public static class EnumMetinleri
         TahlilSonucDurumu.Yuksek => "Yüksek",
         _ => "Normal"
     };
+
+    public static string Metin(this RandevuTuru tur) => tur switch
+    {
+        RandevuTuru.DoktorKontrolu => "Doktor kontrolü",
+        RandevuTuru.Tahlil => "Tahlil",
+        RandevuTuru.Diyetisyen => "Diyetisyen",
+        RandevuTuru.Endoskopi => "Endoskopi / biyopsi",
+        _ => "Diğer"
+    };
 }

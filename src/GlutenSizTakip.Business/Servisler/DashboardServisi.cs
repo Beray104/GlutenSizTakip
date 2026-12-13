@@ -19,7 +19,8 @@ public record DashboardOzeti(
     int GlutensizUrunSayisi,
     List<GunlukDurum> SonGunler,
     List<KeyValuePair<SemptomTipi, int>> EnSikSemptomlar,
-    List<TakviyeDurumu> AktifTakviyeler);
+    List<TakviyeDurumu> AktifTakviyeler,
+    Randevu? SonrakiRandevu);
 
 /// <summary>
 /// Ana sayfa (dashboard) için diğer servislerden özet bilgileri toplar.
@@ -35,13 +36,16 @@ public class DashboardServisi
     private readonly TahlilServisi _tahliller;
     private readonly UrunServisi _urunler;
     private readonly TakviyeServisi _takviyeler;
+    private readonly RandevuServisi _randevular;
 
     public DashboardServisi()
-        : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi(), new TakviyeServisi()) { }
+        : this(new OgunServisi(), new SemptomServisi(), new TahlilServisi(), new UrunServisi(),
+               new TakviyeServisi(), new RandevuServisi()) { }
 
     public DashboardServisi(OgunServisi ogunler, SemptomServisi semptomlar, TahlilServisi tahliller,
-                            UrunServisi urunler, TakviyeServisi takviyeler)
+                            UrunServisi urunler, TakviyeServisi takviyeler, RandevuServisi randevular)
     {
+        _randevular = randevular;
         _takviyeler = takviyeler;
         _ogunler = ogunler;
         _semptomlar = semptomlar;
@@ -76,7 +80,8 @@ public class DashboardServisi
             GlutensizUrunSayisi: urunler.Count(u => u.GlutenDurumu == GlutenDurumu.Glutensiz),
             SonGunler: GunlukDurumlar(grafikBasi, bugun, semptomlar, ogunler),
             EnSikSemptomlar: _semptomlar.EnSikSemptomlar(grafikBasi, bugun).Take(6).ToList(),
-            AktifTakviyeler: _takviyeler.DurumlariGetir().Where(d => d.Takviye.Aktif).ToList());
+            AktifTakviyeler: _takviyeler.DurumlariGetir().Where(d => d.Takviye.Aktif).ToList(),
+            SonrakiRandevu: _randevular.SonrakiRandevu());
     }
 
     /// <summary>Aralıktaki her gün için (kayıt olmayan günler dahil) semptom ve kaza bilgisi.</summary>

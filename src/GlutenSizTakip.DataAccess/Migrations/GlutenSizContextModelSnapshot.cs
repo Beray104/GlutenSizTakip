@@ -55,6 +55,53 @@ namespace GlutenSizTakip.DataAccess.Migrations
                     b.ToTable("Ogunler", (string)null);
                 });
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Randevu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Baslangic")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("Bitis")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Doktor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("Tamamlandi")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Yer")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Baslangic");
+
+                    b.ToTable("Randevular", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Randevular_Zaman", "[Bitis] > [Baslangic]");
+                        });
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.SemptomKaydi", b =>
                 {
                     b.Property<int>("Id")

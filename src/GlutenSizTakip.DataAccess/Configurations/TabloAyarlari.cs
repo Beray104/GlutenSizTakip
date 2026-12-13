@@ -99,3 +99,22 @@ public class TakviyeAlimiConfiguration : IEntityTypeConfiguration<TakviyeAlimi>
         builder.HasIndex(a => new { a.TakviyeId, a.Tarih });   // "bugün alındı mı" sorgusu hızlı olsun
     }
 }
+
+public class RandevuConfiguration : IEntityTypeConfiguration<Randevu>
+{
+    public void Configure(EntityTypeBuilder<Randevu> builder)
+    {
+        builder.ToTable("Randevular", t =>
+            t.HasCheckConstraint("CK_Randevular_Zaman", "[Bitis] > [Baslangic]"));
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Baslik).IsRequired().HasMaxLength(Randevu.BaslikUzunlugu);
+        builder.Property(r => r.Yer).HasMaxLength(Randevu.YerUzunlugu);
+        builder.Property(r => r.Doktor).HasMaxLength(Randevu.DoktorUzunlugu);
+        builder.Property(r => r.Not).HasMaxLength(500);
+        builder.Ignore(r => r.Sure);
+        builder.Ignore(r => r.GectiMi);
+        builder.Ignore(r => r.Ozet);
+        builder.Ignore(r => r.RaporBolumu);
+        builder.HasIndex(r => r.Baslangic);   // takvim tarih aralığıyla sorgular
+    }
+}

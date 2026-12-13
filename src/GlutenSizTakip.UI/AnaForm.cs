@@ -54,6 +54,7 @@ public class AnaForm : RibbonForm
         grpModuller.ItemLinks.Add(Dugme("Semptomlar", Ikonlar.Semptom, () => ModulAc(new SemptomTakibiModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Tahliller", Ikonlar.Tahlil, () => ModulAc(new TahlilTakibiModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Takviyeler", Ikonlar.Takviye, () => ModulAc(new TakviyeModul()), buyuk: true));
+        grpModuller.ItemLinks.Add(Dugme("Takvim", Ikonlar.Takvim, () => ModulAc(new TakvimModul()), buyuk: true));
         sayfa.Groups.Add(grpModuller);
 
         // Yapay zekâ grubu
@@ -166,7 +167,7 @@ public class AnaForm : RibbonForm
             Mesaj.Uyari("Örnek veri zaten eklenmiş. Yeniden eklemek için önce \"Örnek veriyi sil\" düğmesini kullanın.");
             return;
         }
-        if (!Mesaj.Onay($"Son {DenemeVerisiServisi.GunSayisi} güne ait örnek öğün, semptom, tahlil, ürün ve takviye kayıtları eklenecek.\n" +
+        if (!Mesaj.Onay($"Son {DenemeVerisiServisi.GunSayisi} güne ait örnek öğün, semptom, tahlil, ürün, takviye ve randevu kayıtları eklenecek.\n" +
                         $"Kendi kayıtlarınız silinmez; örnek kayıtların notunda \"{DenemeVerisiServisi.Isaret}\" yazar ve " +
                         "istediğiniz zaman \"Örnek veriyi sil\" ile kaldırılabilir.\n\nDevam edilsin mi?"))
             return;
@@ -178,7 +179,7 @@ public class AnaForm : RibbonForm
 
         AktifModuluYenile();
         Mesaj.Bilgi($"{sonuc.Toplam} örnek kayıt eklendi:\n" +
-                    $"• {sonuc.Ogun} öğün\n• {sonuc.Semptom} semptom\n• {sonuc.Tahlil} tahlil\n• {sonuc.Urun} ürün\n• {sonuc.Takviye} takviye (45 günlük alım geçmişiyle)");
+                    $"• {sonuc.Ogun} öğün\n• {sonuc.Semptom} semptom\n• {sonuc.Tahlil} tahlil\n• {sonuc.Urun} ürün\n• {sonuc.Takviye} takviye (45 günlük alım geçmişiyle)\n• {sonuc.Randevu} randevu");
     }
 
     private void OrnekVeriSil()
