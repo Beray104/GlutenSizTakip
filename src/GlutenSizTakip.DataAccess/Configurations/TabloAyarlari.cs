@@ -118,3 +118,35 @@ public class RandevuConfiguration : IEntityTypeConfiguration<Randevu>
         builder.HasIndex(r => r.Baslangic);   // takvim tarih aralığıyla sorgular
     }
 }
+
+public class RestoranConfiguration : IEntityTypeConfiguration<Restoran>
+{
+    public void Configure(EntityTypeBuilder<Restoran> builder)
+    {
+        builder.ToTable("Restoranlar");
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Ad).IsRequired().HasMaxLength(Restoran.AdUzunlugu);
+        builder.Property(r => r.Semt).HasMaxLength(Restoran.KisaMetinUzunlugu);
+        builder.Property(r => r.MutfakTuru).HasMaxLength(Restoran.KisaMetinUzunlugu);
+        builder.Property(r => r.Not).HasMaxLength(500);
+
+        // Bir restoranın çok sayıda yorumu olur (bire-çok); restoran silinince yorumları da silinir.
+        builder.HasMany(r => r.Yorumlar)
+               .WithOne(y => y.Restoran)
+               .HasForeignKey(y => y.RestoranId)
+               .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class RestoranYorumuConfiguration : IEntityTypeConfiguration<RestoranYorumu>
+{
+    public void Configure(EntityTypeBuilder<RestoranYorumu> builder)
+    {
+        builder.ToTable("RestoranYorumlari", t =>
+            t.HasCheckConstraint("CK_RestoranYorumlari_Puan", "[Puan] BETWEEN 1 AND 5"));
+        builder.HasKey(y => y.Id);
+        builder.Property(y => y.Yazar).IsRequired().HasMaxLength(RestoranYorumu.YazarUzunlugu);
+        builder.Property(y => y.Metin).IsRequired().HasMaxLength(RestoranYorumu.MetinUzunlugu);
+        builder.Property(y => y.Tarih).HasColumnType("date");
+    }
+}

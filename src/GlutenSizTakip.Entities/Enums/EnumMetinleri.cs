@@ -57,4 +57,19 @@ public static class EnumMetinleri
         RandevuTuru.Endoskopi => "Endoskopi / biyopsi",
         _ => "Diğer"
     };
+
+    public static string Metin(this KontrolDurumu durum) => durum switch
+    {
+        KontrolDurumu.Evet => "Evet",
+        KontrolDurumu.Hayir => "Hayır",
+        _ => "Bilinmiyor"
+    };
+
+    public static string Metin(this BulasRiski risk) => risk switch
+    {
+        BulasRiski.Dusuk => "Düşük risk",
+        BulasRiski.Orta => "Orta risk",
+        BulasRiski.Yuksek => "Yüksek risk",
+        _ => "Bilinmiyor"
+    };
 }

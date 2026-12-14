@@ -102,6 +102,91 @@ namespace GlutenSizTakip.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Restoran", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("AyriFritoz")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AyriHazirlikAlani")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BilgiliPersonel")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("GlutensizIddiasi")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MutfakTuru")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Semt")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("Sertifika")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Restoranlar", (string)null);
+                });
+
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.RestoranYorumu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Puan")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RestoranId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SemptomYasandi")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Yazar")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RestoranId");
+
+                    b.ToTable("RestoranYorumlari", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RestoranYorumlari_Puan", "[Puan] BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.SemptomKaydi", b =>
                 {
                     b.Property<int>("Id")
@@ -307,6 +392,17 @@ namespace GlutenSizTakip.DataAccess.Migrations
                     b.ToTable("Urunler", (string)null);
                 });
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.RestoranYorumu", b =>
+                {
+                    b.HasOne("GlutenSizTakip.Entities.Concrete.Restoran", "Restoran")
+                        .WithMany("Yorumlar")
+                        .HasForeignKey("RestoranId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Restoran");
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.SemptomKaydi", b =>
                 {
                     b.HasOne("GlutenSizTakip.Entities.Concrete.OgunKaydi", "Ogun")
@@ -331,6 +427,11 @@ namespace GlutenSizTakip.DataAccess.Migrations
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.OgunKaydi", b =>
                 {
                     b.Navigation("Semptomlar");
+                });
+
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Restoran", b =>
+                {
+                    b.Navigation("Yorumlar");
                 });
 
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.Takviye", b =>

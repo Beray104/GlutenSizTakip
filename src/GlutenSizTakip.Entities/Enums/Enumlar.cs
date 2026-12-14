@@ -62,3 +62,22 @@ public enum RandevuTuru
     Endoskopi = 3,
     Diger = 99
 }
+
+/// <summary>Restoranda sorulan bir kontrolün cevabı. Sorulmadıysa Bilinmiyor kalır.</summary>
+public enum KontrolDurumu
+{
+    Bilinmiyor = 0,
+    Evet = 1,
+    Hayir = 2
+}
+
+/// <summary>
+/// Restoranın çapraz bulaş riski. Bilerek "güvenli" değeri yoktur: en iyi sonuç düşük risktir.
+/// </summary>
+public enum BulasRiski
+{
+    Bilinmiyor = 0,
+    Dusuk = 1,
+    Orta = 2,
+    Yuksek = 3
+}
