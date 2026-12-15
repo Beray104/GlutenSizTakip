@@ -150,3 +150,14 @@ public class RestoranYorumuConfiguration : IEntityTypeConfiguration<RestoranYoru
         builder.Property(y => y.Tarih).HasColumnType("date");
     }
 }
+
+public class MakaleDurumuConfiguration : IEntityTypeConfiguration<MakaleDurumu>
+{
+    public void Configure(EntityTypeBuilder<MakaleDurumu> builder)
+    {
+        builder.ToTable("MakaleDurumlari");
+        builder.HasKey(m => m.Id);
+        builder.Property(m => m.MakaleKodu).IsRequired().HasMaxLength(MakaleDurumu.KodUzunlugu);
+        builder.HasIndex(m => m.MakaleKodu).IsUnique();   // her makale için tek durum kaydı
+    }
+}

@@ -22,6 +22,33 @@ namespace GlutenSizTakip.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.MakaleDurumu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Favori")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MakaleKodu")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime?>("OkunmaTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MakaleKodu")
+                        .IsUnique();
+
+                    b.ToTable("MakaleDurumlari", (string)null);
+                });
+
             modelBuilder.Entity("GlutenSizTakip.Entities.Concrete.OgunKaydi", b =>
                 {
                     b.Property<int>("Id")
