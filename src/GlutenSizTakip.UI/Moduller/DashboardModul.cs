@@ -24,7 +24,7 @@ public class DashboardModul : ModulBase
     private readonly DashboardServisi _servis = new();
 
     private readonly OzetKutusu _kutuSeri = new("Kazasız gün serisi");
-    private readonly OzetKutusu _kutuSemptom = new("Son 7 günün semptomları");
+    private readonly OzetKutusu _kutuSemptom = new("Haftalık semptomlar");
     private readonly OzetKutusu _kutuTahlil = new("Referans dışı tahliller");
     private readonly OzetKutusu _kutuRandevu = new("Sonraki randevu");
     private readonly OzetKutusu _kutuTakviye = new("Bugünkü takviyeler");
@@ -261,6 +261,13 @@ public class DashboardModul : ModulBase
         }
         d.AxisY.WholeRange.SetMinMaxValues(0, 5);
         d.AxisY.VisualRange.SetMinMaxValues(0, 5);
+        // Büyük ekranda DevExpress uçlara boşluk (-0,5 / 5,5) ve 0,5'lik ara çizgiler ekliyor; şiddet tam sayı olduğu için kapatılır.
+        d.AxisY.WholeRange.AutoSideMargins = false;
+        d.AxisY.WholeRange.SideMarginsValue = 0;
+        d.AxisY.VisualRange.AutoSideMargins = false;
+        d.AxisY.VisualRange.SideMarginsValue = 0;
+        d.AxisY.NumericScaleOptions.AutoGrid = false;
+        d.AxisY.NumericScaleOptions.GridSpacing = 1;
         d.AxisY.Title.Text = "Şiddet (1–5)";
         d.AxisY.Title.Visibility = DefaultBoolean.True;
 
