@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using DevExpress.XtraBars;
-using DevExpress.XtraBars.Ribbon;
+using DevExpress.XtraBars.FluentDesignSystem;
+using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
 using GlutenSizTakip.Business.Servisler;
 using GlutenSizTakip.UI.Moduller;
@@ -9,20 +10,24 @@ using GlutenSizTakip.UI.Ortak;
 namespace GlutenSizTakip.UI;
 
 /// <summary>
-/// Uygulamanın ana penceresi: üstte Ribbon menü, ortada açık modül, altta durum çubuğu.
-/// Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
+/// Uygulamanın ana penceresi: solda gruplu yan menü, üstte başlık çubuğunda kayıt düğmeleri,
+/// ortada açık modül, altta kazasız gün serisi. Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
 /// </summary>
 [DesignerCategory("Code")]
-public class AnaForm : RibbonForm
+public class AnaForm : FluentDesignForm
 {
-    private readonly RibbonControl _ribbon = new();
-    private readonly RibbonStatusBar _durumCubugu = new();
+    private readonly FluentDesignFormControl _baslikCubugu = new();
+    private readonly AccordionControl _menu = new();
+    private readonly FluentDesignFormContainer _icerik = new();
     private readonly PanelControl _modulPaneli = new();
+    private readonly LabelControl _lblKazasizSeri = new();
 
     private BarButtonItem _btnYeni = null!;
     private BarButtonItem _btnDuzenle = null!;
     private BarButtonItem _btnSil = null!;
-    private BarStaticItem _lblKazasizSeri = null!;
+
+    /// <summary>Hangi modül türü menüdeki hangi satıra karşılık geliyor (açık ekranı menüde işaretlemek için).</summary>
+    private readonly Dictionary<Type, AccordionControlElement> _menuSatirlari = new();
 
     private readonly OgunServisi _ogunServisi = new();
     private ModulBase? _aktifModul;
@@ -35,94 +40,146 @@ public class AnaForm : RibbonForm
 
     private void ArayuzuOlustur()
     {
+        ((ISupportInitialize)_baslikCubugu).BeginInit();
+        ((ISupportInitialize)_menu).BeginInit();
+        SuspendLayout();
+
         Text = "GlutenSiz Takip";
-        Size = new Size(1200, 760);
-        MinimumSize = new Size(900, 600);
+        Size = new Size(1280, 800);
+        MinimumSize = new Size(1000, 640);
         StartPosition = FormStartPosition.CenterScreen;
+        WindowState = FormWindowState.Maximized;   // menü ve grafikler için ekranın tamamı kullanılsın
 
-        // --- Ribbon: Ana Sayfa sekmesi ---
-        _ribbon.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
-        _ribbon.ToolbarLocation = RibbonQuickAccessToolbarLocation.Hidden;
-        var sayfa = new RibbonPage("Ana Sayfa");
-        _ribbon.Pages.Add(sayfa);
+        YanMenuyuOlustur();
+        BaslikCubugunuOlustur();
 
-        // Modüller grubu: her düğme bir ekran açar.
-        var grpModuller = new RibbonPageGroup("Modüller") { AllowTextClipping = false };
-        grpModuller.ItemLinks.Add(Dugme("Ana Sayfa", Ikonlar.AnaSayfa, () => ModulAc(new DashboardModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Ürün Kontrol", Ikonlar.Barkod, () => ModulAc(new UrunKontrolModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Öğün Günlüğü", Ikonlar.Ogun, () => ModulAc(new OgunGunluguModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Semptomlar", Ikonlar.Semptom, () => ModulAc(new SemptomTakibiModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Tahliller", Ikonlar.Tahlil, () => ModulAc(new TahlilTakibiModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Takviyeler", Ikonlar.Takviye, () => ModulAc(new TakviyeModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Takvim", Ikonlar.Takvim, () => ModulAc(new TakvimModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Restoranlar", Ikonlar.Restoran, () => ModulAc(new RestoranModul()), buyuk: true));
-        grpModuller.ItemLinks.Add(Dugme("Makaleler", Ikonlar.Makale, () => ModulAc(new MakaleModul()), buyuk: true));
-        sayfa.Groups.Add(grpModuller);
-
-        // Yapay zekâ grubu
-        var grpYapayZeka = new RibbonPageGroup("Yapay Zekâ") { AllowTextClipping = false };
-        grpYapayZeka.ItemLinks.Add(Dugme("Asistan", Ikonlar.Asistan, () => ModulAc(new AsistanModul()), buyuk: true));
-        sayfa.Groups.Add(grpYapayZeka);
-
-        var grpRapor = new RibbonPageGroup("Rapor") { AllowTextClipping = false };
-        grpRapor.ItemLinks.Add(Dugme("Sağlık Raporu", Ikonlar.Pdf, RaporAc, buyuk: true));
-        sayfa.Groups.Add(grpRapor);
-
-        // Demo için örnek veri: ekranları (grafikler, rapor) dolu göstermek için.
-        var grpOrnek = new RibbonPageGroup("Örnek Veri") { AllowTextClipping = false };
-        grpOrnek.ItemLinks.Add(Dugme("Örnek veri ekle", Ikonlar.Ekle, OrnekVeriEkle));
-        grpOrnek.ItemLinks.Add(Dugme("Örnek veriyi sil", Ikonlar.Sil, OrnekVeriSil));
-        sayfa.Groups.Add(grpOrnek);
-
-        // Kayıt grubu: açık modüle göre çalışır (ICrudModul).
-        var grpKayit = new RibbonPageGroup("Kayıt") { AllowTextClipping = false };
-        _btnYeni = Dugme("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit(), buyuk: true);
-        _btnDuzenle = Dugme("Düzenle", Ikonlar.Duzenle, () => (_aktifModul as ICrudModul)?.SeciliyiDuzenle());
-        _btnSil = Dugme("Sil", Ikonlar.Sil, () => (_aktifModul as ICrudModul)?.SeciliyiSil());
-        grpKayit.ItemLinks.Add(_btnYeni);
-        grpKayit.ItemLinks.Add(_btnDuzenle);
-        grpKayit.ItemLinks.Add(_btnSil);
-        grpKayit.ItemLinks.Add(Dugme("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile()), beginGroup: true);
-        sayfa.Groups.Add(grpKayit);
-
-        // Görünüm grubu: DevExpress tema seçici (açık/koyu tema vb.).
-        var grpGorunum = new RibbonPageGroup("Görünüm");
-        var temaSecici = new SkinDropDownButtonItem();
-        _ribbon.Items.Add(temaSecici);
-        grpGorunum.ItemLinks.Add(temaSecici);
-        sayfa.Groups.Add(grpGorunum);
-
-        // --- Durum çubuğu ---
-        _lblKazasizSeri = new BarStaticItem();
-        _ribbon.Items.Add(_lblKazasizSeri);
-        _durumCubugu.Ribbon = _ribbon;
-        _durumCubugu.ItemLinks.Add(_lblKazasizSeri);
-
-        // --- Modül paneli ---
+        // --- Orta alan: açık modül ve altında kazasız gün serisi ---
         _modulPaneli.Dock = DockStyle.Fill;
         _modulPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        _lblKazasizSeri.Dock = DockStyle.Bottom;
+        _lblKazasizSeri.AutoSizeMode = LabelAutoSizeMode.None;
+        _lblKazasizSeri.Height = 28;
+        _lblKazasizSeri.Padding = new Padding(12, 0, 0, 0);
+        _lblKazasizSeri.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        _icerik.Dock = DockStyle.Fill;
+        _icerik.Controls.Add(_modulPaneli);
+        _icerik.Controls.Add(_lblKazasizSeri);
 
-        // Sıra önemli: önce doldurulan panel, sonra üst ve alt çubuklar eklenir.
-        Controls.Add(_modulPaneli);
-        Controls.Add(_durumCubugu);
-        Controls.Add(_ribbon);
-        Ribbon = _ribbon;
-        StatusBar = _durumCubugu;
+        // Sıra önemli: önce doldurulan alan, sonra yan menü ve başlık çubuğu eklenir.
+        Controls.Add(_icerik);
+        Controls.Add(_menu);
+        Controls.Add(_baslikCubugu);
+        FluentDesignFormControl = _baslikCubugu;
+        NavigationControl = _menu;
+
+        ((ISupportInitialize)_menu).EndInit();
+        ((ISupportInitialize)_baslikCubugu).EndInit();
+        ResumeLayout(false);
     }
 
-    /// <summary>Ribbon'a eklenecek bir düğme oluşturur.</summary>
-    private BarButtonItem Dugme(string metin, string svgResim, Action tiklaninca, bool buyuk = false)
+    /// <summary>Soldaki gruplu menü. Hamburger düğmesiyle daraltılınca sadece ikonlar kalır.</summary>
+    private void YanMenuyuOlustur()
     {
-        var dugme = new BarButtonItem(_ribbon.Manager, metin)
+        _menu.Dock = DockStyle.Left;
+        _menu.ViewType = AccordionControlViewType.HamburgerMenu;
+        _menu.Width = 240;
+        _menu.ExpandElementMode = ExpandElementMode.Multiple;
+        _menu.AllowItemSelection = true;   // açık ekran menüde vurgulu görünsün
+        _menu.ElementClick += (_, e) =>
         {
-            RibbonStyle = buyuk ? RibbonItemStyles.Large : RibbonItemStyles.SmallWithText
+            if (e.Element.Tag is Action islem)
+            {
+                try { islem(); }
+                catch (Exception ex) { Mesaj.Hata(ex); }
+            }
+            // İşlem satırı (rapor, örnek veri) ekran açmaz; vurgu açık ekranın satırına döner.
+            if (!_menuSatirlari.ContainsValue(e.Element))
+                BeginInvoke(AcikEkraniVurgula);
+        };
+
+        _menu.Elements.Add(Grup("Günlük takip",
+            ModulSatiri<DashboardModul>("Ana Sayfa", Ikonlar.AnaSayfa),
+            ModulSatiri<UrunKontrolModul>("Ürün Kontrol", Ikonlar.Barkod),
+            ModulSatiri<OgunGunluguModul>("Öğün Günlüğü", Ikonlar.Ogun),
+            ModulSatiri<SemptomTakibiModul>("Semptomlar", Ikonlar.Semptom)));
+        _menu.Elements.Add(Grup("Sağlık",
+            ModulSatiri<TahlilTakibiModul>("Tahliller", Ikonlar.Tahlil),
+            ModulSatiri<TakviyeModul>("Takviyeler", Ikonlar.Takviye),
+            ModulSatiri<TakvimModul>("Takvim", Ikonlar.Takvim)));
+        _menu.Elements.Add(Grup("Dışarıda ve bilgi",
+            ModulSatiri<RestoranModul>("Restoranlar", Ikonlar.Restoran),
+            ModulSatiri<MakaleModul>("Makaleler", Ikonlar.Makale)));
+        _menu.Elements.Add(Grup("Yapay zekâ ve rapor",
+            ModulSatiri<AsistanModul>("Asistan", Ikonlar.Asistan),
+            IslemSatiri("Sağlık Raporu (PDF)", Ikonlar.Pdf, RaporAc)));
+    }
+
+    private static AccordionControlElement Grup(string baslik, params AccordionControlElement[] satirlar)
+    {
+        var grup = new AccordionControlElement(ElementStyle.Group) { Text = baslik, Expanded = true };
+        grup.Elements.AddRange(satirlar);
+        return grup;
+    }
+
+    /// <summary>Tıklanınca T türündeki ekranı açan menü satırı.</summary>
+    private AccordionControlElement ModulSatiri<T>(string metin, string svgResim) where T : ModulBase, new()
+    {
+        var satir = IslemSatiri(metin, svgResim, () => ModulAc(new T()));
+        _menuSatirlari[typeof(T)] = satir;
+        return satir;
+    }
+
+    /// <summary>Tıklanınca bir işlem yapan menü satırı (ör. rapor penceresi, örnek veri).</summary>
+    private static AccordionControlElement IslemSatiri(string metin, string svgResim, Action tiklaninca)
+    {
+        var satir = new AccordionControlElement(ElementStyle.Item) { Text = metin, Tag = tiklaninca };
+        satir.ImageOptions.SvgImage = Ikonlar.Getir(svgResim);
+        satir.ImageOptions.SvgImageSize = new Size(20, 20);
+        return satir;
+    }
+
+    /// <summary>Başlık çubuğu: örnek veri menüsü, açık ekrana göre çalışan kayıt düğmeleri ve tema seçici.</summary>
+    private void BaslikCubugunuOlustur()
+    {
+        // Demo araçları ana menüde yer kaplamasın diye başlık çubuğunda açılır menü olarak durur.
+        var ornekVeri = new BarSubItem { Caption = "Örnek veri", Alignment = BarItemLinkAlignment.Right, PaintStyle = BarItemPaintStyle.CaptionGlyph };
+        ornekVeri.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Makale);
+        ornekVeri.ImageOptions.SvgImageSize = new Size(16, 16);
+        _baslikCubugu.Items.Add(ornekVeri);
+        ornekVeri.AddItem(BaslikDugmesi("Örnek veri ekle", Ikonlar.Ekle, OrnekVeriEkle));
+        ornekVeri.AddItem(BaslikDugmesi("Örnek veriyi sil", Ikonlar.Sil, OrnekVeriSil));
+
+        _btnYeni = BaslikDugmesi("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit());
+        _btnDuzenle = BaslikDugmesi("Düzenle", Ikonlar.Duzenle, () => (_aktifModul as ICrudModul)?.SeciliyiDuzenle());
+        _btnSil = BaslikDugmesi("Sil", Ikonlar.Sil, () => (_aktifModul as ICrudModul)?.SeciliyiSil());
+        BarButtonItem btnYenile = BaslikDugmesi("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile());
+
+        var temaSecici = new SkinDropDownButtonItem { Alignment = BarItemLinkAlignment.Right, Hint = "Tema" };
+        _baslikCubugu.Items.Add(temaSecici);
+
+        // Sağa hizalı öğeler sağdan sola dizilir: ekranda soldan sağa "Örnek veri | Yeni Düzenle Sil Yenile | Tema" görünsün diye ters sırayla eklenir.
+        foreach (BarItem oge in new BarItem[] { temaSecici, btnYenile, _btnSil, _btnDuzenle, _btnYeni, ornekVeri })
+            _baslikCubugu.TitleItemLinks.Add(oge);
+        _baslikCubugu.TitleItemLinks[1].BeginGroup = true;   // Yenile ile tema arasına ayırıcı
+        _baslikCubugu.TitleItemLinks[5].BeginGroup = true;   // Örnek veri ile Yeni arasına ayırıcı
+    }
+
+    private BarButtonItem BaslikDugmesi(string metin, string svgResim, Action tiklaninca)
+    {
+        var dugme = new BarButtonItem
+        {
+            Caption = metin,
+            PaintStyle = BarItemPaintStyle.CaptionGlyph,
+            Alignment = BarItemLinkAlignment.Right
         };
         dugme.ImageOptions.SvgImage = Ikonlar.Getir(svgResim);
+        dugme.ImageOptions.SvgImageSize = new Size(16, 16);
         dugme.ItemClick += (_, _) =>
         {
             try { tiklaninca(); }
             catch (Exception ex) { Mesaj.Hata(ex); }
         };
+        _baslikCubugu.Items.Add(dugme);
         return dugme;
     }
 
@@ -147,8 +204,11 @@ public class AnaForm : RibbonForm
             _modulPaneli.ResumeLayout();
 
             Text = $"GlutenSiz Takip – {modul.Baslik}";
+            _lblKazasizSeri.Visible = modul is not DashboardModul;   // ana sayfada zaten ilk kutucukta yazıyor
             bool crud = modul is ICrudModul;
             _btnYeni.Enabled = _btnDuzenle.Enabled = _btnSil.Enabled = crud;
+
+            AcikEkraniVurgula();   // ana sayfadaki bir kutucukla açıldıysa da doğru satır vurgulansın
 
             modul.Yenile();
             DurumCubugunuGuncelle();
@@ -157,6 +217,12 @@ public class AnaForm : RibbonForm
         {
             Mesaj.Hata(ex);
         }
+    }
+
+    private void AcikEkraniVurgula()
+    {
+        if (_aktifModul != null && _menuSatirlari.TryGetValue(_aktifModul.GetType(), out AccordionControlElement? satir))
+            _menu.SelectedElement = satir;
     }
 
     private void Modul_VeriDegisti(object? sender, EventArgs e) => DurumCubugunuGuncelle();
@@ -225,11 +291,11 @@ public class AnaForm : RibbonForm
         try
         {
             int seri = _ogunServisi.KazasizGunSerisi();
-            _lblKazasizSeri.Caption = $"🌾 Kazasız gün serisi: {seri} gün";
+            _lblKazasizSeri.Text = $"🌾 Kazasız gün serisi: {seri} gün";
         }
         catch
         {
-            _lblKazasizSeri.Caption = "Kazasız gün serisi hesaplanamadı";
+            _lblKazasizSeri.Text = "Kazasız gün serisi hesaplanamadı";
         }
     }
 }
