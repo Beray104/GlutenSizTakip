@@ -29,6 +29,8 @@ public class OzetKutusu : PanelControl
         _lblBaslik.Text = baslik;
         _lblBaslik.Appearance.ForeColor = DXSkinColors.ForeColors.ControlText;
         _lblBaslik.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 9.5f);
+        _lblBaslik.AutoSizeMode = LabelAutoSizeMode.None;
+        _lblBaslik.Appearance.TextOptions.Trimming = Trimming.EllipsisCharacter;   // dar ekranda "..." ile kısalsın
 
         _lblDeger.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 24f, FontStyle.Bold);
         _lblDeger.AutoSizeMode = LabelAutoSizeMode.None;
