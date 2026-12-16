@@ -1,0 +1,225 @@
+[
+  {
+    "kod": "colyak-nedir",
+    "baslik": "Çölyak hastalığı nedir?",
+    "kategori": "Temel bilgiler",
+    "ozet": "Bağışıklık sisteminin glutene tepki vererek ince bağırsağa zarar verdiği, ömür boyu süren bir hastalık.",
+    "bolumler": [
+      {
+        "baslik": "Vücutta ne oluyor?",
+        "metin": "Çölyak bir alerji ya da geçici bir hassasiyet değildir. Gluten yendiğinde bağışıklık sistemi tepki verir ve ince bağırsağın besinleri emen yüzeyi zarar görür. Bu yüzden yeterli beslenen birinde bile demir, B12 veya D vitamini eksikliği görülebilir."
+      },
+      {
+        "baslik": "Belirtiler herkeste aynı mı?",
+        "metin": "Hayır. Şişkinlik, karın ağrısı, ishal veya kabızlık sık görülür. Bazı kişilerde ise yalnızca yorgunluk, kansızlık ya da cilt döküntüsü olur. Belirti hissetmemek bağırsağın zarar görmediği anlamına gelmez."
+      },
+      {
+        "baslik": "Tedavisi",
+        "metin": "Temel tedavi ömür boyu glutensiz beslenmektir. Diyete uyuldukça belirtiler azalır ve bağırsak zamanla iyileşir."
+      },
+      {
+        "baslik": "Tanıdan önce dikkat",
+        "metin": "Henüz tanı konmadıysa doktora danışmadan gluteni bırakmayın. Gluten yenmediğinde kan testi ve biyopsi yanlış şekilde normal çıkabilir."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "NIDDK – Çölyak: tanım ve bilgiler", "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/definition-facts" },
+      { "ad": "NIDDK – Çölyak tedavisi", "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/treatment" },
+      { "ad": "NHS – Çölyak hastalığı", "url": "https://www.nhs.uk/conditions/coeliac-disease/" }
+    ]
+  },
+  {
+    "kod": "gluten-nerede",
+    "baslik": "Gluten nerelerde bulunur?",
+    "kategori": "Beslenme",
+    "ozet": "Buğday, arpa ve çavdar dışında, hiç beklemediğiniz yiyeceklerde de gluten olabilir.",
+    "bolumler": [
+      {
+        "baslik": "Gluten içeren tahıllar",
+        "metin": "• Buğday ve türleri: irmik, bulgur, durum buğdayı, kavuzlu buğday (spelt)\n• Arpa ve arpadan yapılan malt\n• Çavdar\n• Tritikale (buğday ile çavdarın melezi)"
+      },
+      {
+        "baslik": "Gizli kaynaklar",
+        "metin": "• Unla koyulaştırılmış çorba ve soslar\n• Soya sosunun çoğu (buğdayla üretilir)\n• Ekmek içi veya galeta unu katılan köfteler\n• Şehriyeli pilav\n• Bazı hazır baharat karışımları, cipsler ve şekerlemeler"
+      },
+      {
+        "baslik": "Doğal olarak glutensiz yiyecekler",
+        "metin": "Pirinç, mısır, patates, karabuğday, kinoa, baklagiller, meyve, sebze, yumurta, süt ve işlenmemiş et ile balık doğal olarak glutensizdir. Yine de işlenme sırasında gluten bulaşabileceği için paketli olanların etiketini okuyun."
+      },
+      {
+        "baslik": "Adına aldanmayın",
+        "metin": "Karabuğday, adına rağmen buğday değildir ve gluten içermez. \"Buğdaysız\" yazan bir ürün ise arpa veya çavdar içerebilir; buğdaysız olması glutensiz olduğu anlamına gelmez."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "NIDDK – Çölyakta beslenme", "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition" },
+      { "ad": "Celiac Disease Foundation – Glutensiz gıdalar", "url": "https://celiac.org/gluten-free-living/gluten-free-foods/" }
+    ]
+  },
+  {
+    "kod": "etiket-okuma",
+    "baslik": "Etiket nasıl okunur?",
+    "kategori": "Beslenme",
+    "ozet": "\"Glutensiz\" ifadesinin anlamı, içindekiler listesi ve eser miktar uyarıları.",
+    "bolumler": [
+      {
+        "baslik": "\"Glutensiz\" ne demek?",
+        "metin": "Uluslararası kabul gören sınır, kilogramda en fazla 20 mg glutendir (20 ppm). Türkiye'de 2003'te yayımlanan Glutensiz Gıdalar Tebliği de aynı sınırı belirlemiştir. Yani \"glutensiz\", tam olarak sıfır değil, bu sınırın altında demektir."
+      },
+      {
+        "baslik": "Üç adımda kontrol",
+        "metin": "1. Önce \"glutensiz\" ifadesini veya başak simgesini arayın.\n2. İçindekiler listesinde buğday, arpa, çavdar, irmik, malt gibi kelimelere bakın. Alerjenler çoğunlukla kalın yazılır.\n3. \"Eser miktarda gluten içerebilir\" gibi uyarıları okuyun. Böyle bir ürünü riskli kabul edin."
+      },
+      {
+        "baslik": "Her alışverişte yeniden okuyun",
+        "metin": "Üreticiler tarifi veya üretim yerini değiştirebilir. Daha önce güvenle aldığınız bir ürünün etiketi değişmiş olabilir."
+      },
+      {
+        "baslik": "Bu uygulamada",
+        "metin": "Ürün Kontrol ekranında barkodu sorgulayabilir veya etiketin fotoğrafını okutabilirsiniz. Uygulamanın sonucu yalnızca yardımcıdır; son kararı her zaman paketin üzerindeki etikete bakarak verin."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "NIDDK – Çölyakta beslenme", "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition" },
+      { "ad": "Türk Gıda Kodeksi Glutensiz Gıdalar Tebliği (2003/33)", "url": "https://www.lexpera.com.tr/mevzuat/tebligler/turk-gida-kodeksi-glutensiz-gidalar-tebligi-2003-33" }
+    ]
+  },
+  {
+    "kod": "yulaf",
+    "baslik": "Yulaf yiyebilir miyim?",
+    "kategori": "Beslenme",
+    "ozet": "Çoğu kişi için mümkün, ama yalnızca glutensiz etiketli yulaf ve doktor onayıyla.",
+    "bolumler": [
+      {
+        "baslik": "Neden tartışmalı?",
+        "metin": "Yulafın kendisinde buğdaydaki gluten yoktur. Ancak tarlada, taşımada ve değirmende buğday ve arpayla sık sık karışır. Bu yüzden sıradan yulaf çölyaklılar için uygun değildir."
+      },
+      {
+        "baslik": "Araştırmalar ne diyor?",
+        "metin": "Çölyaklıların çoğu, orta miktarda ve glutensiz etiketli yulafı sorunsuz yiyebiliyor. Küçük bir grup ise yulaftaki avenin adlı proteine de tepki verebiliyor; bu kişilerin glutensiz yulaftan bile kaçınması gerekiyor."
+      },
+      {
+        "baslik": "Denemek isterseniz",
+        "metin": "• Önce doktorunuza veya diyetisyeninize danışın.\n• Yalnızca \"glutensiz\" etiketli yulaf alın.\n• Az miktarla başlayın, öğününüzü ve varsa semptomlarınızı uygulamaya kaydedin."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "NIDDK – Çölyakta beslenme", "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition" },
+      { "ad": "Celiac Disease Foundation – Glutensiz yulaf", "url": "https://celiac.org/gluten-free-oats-whats-the-deal/" }
+    ]
+  },
+  {
+    "kod": "capraz-bulas",
+    "baslik": "Evde çapraz bulaşı önlemek",
+    "kategori": "Günlük yaşam",
+    "ozet": "Glutensiz bir yemeğe ortak ekmek kızartıcı, kesme tahtası veya yağdan gluten bulaşabilir.",
+    "bolumler": [
+      {
+        "baslik": "Çapraz bulaş nedir?",
+        "metin": "Glutensiz bir yiyeceğin glutenli bir yiyecekle, yüzeyle veya araç gereçle temas edip gluten almasıdır. Üretimden sofraya kadar her aşamada olabilir."
+      },
+      {
+        "baslik": "En riskli noktalar",
+        "metin": "• Ekmek kızartma makinesi\n• Tahta kaşık, kesme tahtası ve süzgeç\n• Ortak tereyağı, reçel ve bal kavanozları (bıçaktan ekmek kırıntısı geçer)\n• Glutenli yiyeceklerin de kızartıldığı yağ"
+      },
+      {
+        "baslik": "Ne yapabilirsiniz?",
+        "metin": "• Kendinize ait bir kızartma makinesi, süzgeç ve kesme tahtası ayırın.\n• Glutensiz yiyecekleri üst rafta ve kapalı kaplarda saklayın.\n• Önce glutensiz yemeği hazırlayın.\n• Tezgâhı ve ellerinizi sabunlu suyla yıkayın."
+      },
+      {
+        "baslik": "Yaygın bir yanılgı",
+        "metin": "Yüksek ısı gluteni yok etmez. Pane tavuğun kızardığı yağda pişen patates, yağ ne kadar sıcak olursa olsun çölyaklılar için uygun değildir."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "Beyond Celiac – Çapraz bulaş", "url": "https://www.beyondceliac.org/gluten-free-diet/cross-contact/" },
+      { "ad": "NIDDK – Çölyakta beslenme", "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition" }
+    ]
+  },
+  {
+    "kod": "disarida-yemek",
+    "baslik": "Dışarıda yemek yerken",
+    "kategori": "Günlük yaşam",
+    "ozet": "Restoranda hangi soruları sormalı, hangi yiyeceklere dikkat etmeli?",
+    "bolumler": [
+      {
+        "baslik": "Gitmeden önce",
+        "metin": "Restoranı sakin bir saatte arayın ve çölyak hastası olduğunuzu söyleyin. Verdikleri cevap, konuyu ne kadar bildiklerini gösterir."
+      },
+      {
+        "baslik": "Sorabileceğiniz sorular",
+        "metin": "• Glutensiz yemekler ayrı bir alanda ve ayrı araçlarla mı hazırlanıyor?\n• Kızartmalar için ayrı fritöz var mı?\n• Izgarada ekmek de ısıtılıyor mu? Folyo veya temiz bir tava kullanılabilir mi?\n• Sosta, çorbada veya köftede un, ekmek ya da soya sosu var mı?"
+      },
+      {
+        "baslik": "Ortak fritöz konusu",
+        "metin": "Ekim 2026'da duyurulan bir çalışmada, ortak fritözde kızartılan 55 patates siparişinin yaklaşık %11'inde gluten 20 ppm sınırını aştı. Yani her zaman sorun çıkmıyor, ama önceden bilmenin yolu da yok. En güvenlisi ayrı fritözü olan yerleri seçmek."
+      },
+      {
+        "baslik": "Bu uygulamada",
+        "metin": "Restoranlar ekranına gittiğiniz yerleri ve aldığınız cevapları ekleyin. Uygulama çapraz bulaş riskini nedenleriyle birlikte gösterir. Düşük risk görseniz bile her gidişinizde yeniden sorun."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "Celiac Disease Foundation – Dışarıda yemek", "url": "https://celiac.org/dining-and-social-eating/" },
+      { "ad": "Celiac Disease Foundation – Ortak fritöz çalışması (2026)", "url": "https://celiac.org/2026/10/20/new-shared-fryer-study-offers-real-world-data-for-people-with-celiac-disease/" },
+      { "ad": "Coeliac UK – Dışarıda glutensiz yemek", "url": "https://www.coeliac.org.uk/living-with-coeliac-disease/food-and-drink/the-gluten-free-diet/eating-out/" }
+    ]
+  },
+  {
+    "kod": "kaza-sonrasi",
+    "baslik": "Yanlışlıkla gluten yedim, ne yapmalıyım?",
+    "kategori": "Sağlık",
+    "ozet": "Panik yapmadan: bol su, diyete hemen dönüş ve semptomların kaydı.",
+    "bolumler": [
+      {
+        "baslik": "Ne beklemeli?",
+        "metin": "Belirtiler çoğunlukla birkaç saat içinde başlar ve birkaç saatten birkaç güne kadar sürebilir. Şiddeti kişiden kişiye değişir; bazı kişiler hiçbir şey hissetmez."
+      },
+      {
+        "baslik": "Ne yapmalı?",
+        "metin": "• İshal veya kusma varsa bol su için.\n• Dinlenin ve hemen glutensiz beslenmeye dönün.\n• İlaç almadan önce eczacınıza veya doktorunuza danışın.\n• Glutenin nereden geldiğini bulmaya çalışın."
+      },
+      {
+        "baslik": "Ne zaman doktora gitmeli?",
+        "metin": "Belirtiler şiddetliyse, birkaç gün içinde geçmiyorsa veya kötüleşiyorsa doktorunuza başvurun. Su bile içemiyorsanız, dışkıda kan görürseniz veya bayılacak gibi oluyorsanız beklemeden acil servise gidin ya da 112'yi arayın."
+      },
+      {
+        "baslik": "Bu uygulamada",
+        "metin": "Öğünü \"gluten kazası\" olarak işaretleyin ve semptomlarınızı o öğüne bağlayın. Doktorunuz PDF raporda kazayla semptom arasındaki bağlantıyı açıkça görür."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "NHS – Çölyak hastalığı", "url": "https://www.nhs.uk/conditions/coeliac-disease/" },
+      { "ad": "NHS Worcestershire – Glutensiz diyet broşürü", "url": "https://www.worcsacute.nhs.uk/documents/documents/patient-information-leaflets-a-z/2682-coeliac-disease-a-gluten-free-diet/" }
+    ]
+  },
+  {
+    "kod": "takip-tahlilleri",
+    "baslik": "Hangi tahliller, ne sıklıkla?",
+    "kategori": "Sağlık",
+    "ozet": "tTG-IgA, demir, B12, D vitamini ve kemik sağlığı takibi hakkında genel bilgi.",
+    "bolumler": [
+      {
+        "baslik": "tTG-IgA",
+        "metin": "Bağışıklık tepkisini gösteren ana testtir. Genellikle değer normale dönene kadar 3–6 ayda bir, sonra yılda bir bakılır. Normale dönmesi çoğu kişide yaklaşık bir yıl sürer; başlangıç değeri çok yüksekse 2–3 yılı bulabilir."
+      },
+      {
+        "baslik": "Sonucu yorumlarken",
+        "metin": "Uzun süre yüksek kalan bir değer, farkında olmadan gluten almaya devam edildiğini düşündürür. Normal bir değer ise bağırsağın tamamen iyileştiğini kanıtlamaz. Sonucu doktorunuzla birlikte değerlendirin."
+      },
+      {
+        "baslik": "Vitamin ve mineraller",
+        "metin": "Tanı sırasında kan sayımı, ferritin, folik asit, B12, D vitamini ve çinko gibi değerlere bakılır. Düşük çıkanlar düzelene kadar daha sık takip edilir. Takviyeyi ve dozunu doktorunuz belirlemelidir; örneğin demirin fazlası zararlıdır."
+      },
+      {
+        "baslik": "Diğer kontroller",
+        "metin": "Doktorunuz tiroit ve karaciğer testleri ile kemik yoğunluğu ölçümü de isteyebilir. Buradaki aralıklar geneldir; sizin takviminizi doktorunuz belirler. Randevularınızı Takvim ekranına ekleyebilirsiniz."
+      }
+    ],
+    "kaynaklar": [
+      { "ad": "Çölyakta tanı ve takip (derleme, PMC)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12594544/" },
+      { "ad": "Çölyak takibinde beslenme ve tıbbi bakım (PMC)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12655852" },
+      { "ad": "Çölyakta serolojik testler rehberi (PMC)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4721839/" }
+    ]
+  }
+]

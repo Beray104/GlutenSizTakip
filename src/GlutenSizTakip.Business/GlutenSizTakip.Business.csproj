@@ -11,4 +11,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Makaleler programın içine gömülür; ayrı dosya taşımak gerekmez. -->
+    <EmbeddedResource Include="Icerik\makaleler.json" />
+  </ItemGroup>
+
 </Project>
