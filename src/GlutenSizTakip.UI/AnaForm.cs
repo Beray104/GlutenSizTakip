@@ -56,6 +56,7 @@ public class AnaForm : RibbonForm
         grpModuller.ItemLinks.Add(Dugme("Takviyeler", Ikonlar.Takviye, () => ModulAc(new TakviyeModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Takvim", Ikonlar.Takvim, () => ModulAc(new TakvimModul()), buyuk: true));
         grpModuller.ItemLinks.Add(Dugme("Restoranlar", Ikonlar.Restoran, () => ModulAc(new RestoranModul()), buyuk: true));
+        grpModuller.ItemLinks.Add(Dugme("Makaleler", Ikonlar.Makale, () => ModulAc(new MakaleModul()), buyuk: true));
         sayfa.Groups.Add(grpModuller);
 
         // Yapay zekâ grubu
