@@ -48,7 +48,8 @@ public class AnaForm : FluentDesignForm
         Size = new Size(1280, 800);
         MinimumSize = new Size(1000, 640);
         StartPosition = FormStartPosition.CenterScreen;
-        WindowState = FormWindowState.Maximized;   // menü ve grafikler için ekranın tamamı kullanılsın
+        WindowState = FormWindowState.Maximized;
+        IconOptions.SvgImage = Tema.Logo();   // sol üst köşe ve görev çubuğu   // menü ve grafikler için ekranın tamamı kullanılsın
 
         YanMenuyuOlustur();
         BaslikCubugunuOlustur();
@@ -82,7 +83,7 @@ public class AnaForm : FluentDesignForm
     {
         _menu.Dock = DockStyle.Left;
         _menu.ViewType = AccordionControlViewType.HamburgerMenu;
-        _menu.Width = 240;
+        _menu.Width = 290;
         _menu.ExpandElementMode = ExpandElementMode.Multiple;
         _menu.AllowItemSelection = true;   // açık ekran menüde vurgulu görünsün
         _menu.ElementClick += (_, e) =>
@@ -97,6 +98,7 @@ public class AnaForm : FluentDesignForm
                 BeginInvoke(AcikEkraniVurgula);
         };
 
+        _menu.Elements.Add(LogoSatiri());
         _menu.Elements.Add(Grup("Günlük takip",
             ModulSatiri<DashboardModul>("Ana Sayfa", Ikonlar.AnaSayfa),
             ModulSatiri<UrunKontrolModul>("Ürün Kontrol", Ikonlar.Barkod),
@@ -112,6 +114,28 @@ public class AnaForm : FluentDesignForm
         _menu.Elements.Add(Grup("Yapay zekâ ve rapor",
             ModulSatiri<AsistanModul>("Asistan", Ikonlar.Asistan),
             IslemSatiri("Sağlık Raporu (PDF)", Ikonlar.Pdf, RaporAc)));
+    }
+
+    /// <summary>Menünün en üstünde büyük logo ve uygulama adı; tıklanınca ana sayfa açılır. Menü daralınca sadece logo kalır.</summary>
+    private AccordionControlElement LogoSatiri()
+    {
+        var satir = new AccordionControlElement(ElementStyle.Item)
+        {
+            Text = "GlutenSiz Takip",
+            Hint = "Ana sayfaya dön",
+            Height = 64,
+            Tag = (Action)(() => ModulAc(new DashboardModul()))
+        };
+        satir.ImageOptions.SvgImage = Tema.Logo();
+        // Menü bütün yazıları en büyük ikona göre hizalar; logo çok büyük olursa tüm satırlar sağa kayar.
+        satir.ImageOptions.SvgImageSize = new Size(32, 32);
+        var yazi = new Font(DevExpress.Utils.AppearanceObject.DefaultFont.FontFamily, 11.5f, FontStyle.Bold);   // tek satıra sığsın
+        foreach (var gorunum in new[] { satir.Appearance.Normal, satir.Appearance.Hovered, satir.Appearance.Pressed })
+        {
+            gorunum.Font = yazi;
+            gorunum.ForeColor = Tema.AnaYesil;
+        }
+        return satir;
     }
 
     private static AccordionControlElement Grup(string baslik, params AccordionControlElement[] satirlar)

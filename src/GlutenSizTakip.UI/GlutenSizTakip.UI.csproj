@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ForceDesignerDpiUnaware>true</ForceDesignerDpiUnaware>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Kaynaklar\logo.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,6 +18,11 @@
   <!-- Gizli ayar dosyası (GitHub'a yüklenmez) varsa programın yanına kopyalanır. -->
   <ItemGroup>
     <None Include="appsettings.local.json" Condition="Exists('appsettings.local.json')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Logo: pencere simgesi için programın içine gömülür. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Kaynaklar\logo.svg" />
   </ItemGroup>
 
   <ItemGroup>
