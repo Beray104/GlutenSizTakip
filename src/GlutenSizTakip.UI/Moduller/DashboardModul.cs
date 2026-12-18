@@ -13,7 +13,7 @@ namespace GlutenSizTakip.UI.Moduller;
 
 /// <summary>
 /// Ana sayfa (dashboard): üstte dört özet kutucuğu, ortada son 30 günün semptom grafiği
-/// (gluten kazası olan günler kırmızı çizgiyle) ve en sık semptomlar, altta referans dışı tahliller.
+/// (gluten kazası olan günler yarı saydam kırmızı şeritle) ve en sık semptomlar, altta referans dışı tahliller.
 /// Kutucuklara tıklanınca ilgili ekran açılır.
 /// </summary>
 public class DashboardModul : ModulBase
@@ -94,10 +94,17 @@ public class DashboardModul : ModulBase
             // (imleç çizgisi gluten kazası çizgileriyle karışıyordu).
             grafik.CrosshairEnabled = DefaultBoolean.False;
             grafik.ToolTipEnabled = DefaultBoolean.True;
+            grafik.BorderOptions.Visibility = DefaultBoolean.False;   // sade, çerçevesiz görünüm
+            grafik.Padding.All = 12;
         }
-        _grafikGunluk.Legend.Visibility = DefaultBoolean.True;
-        _grafikGunluk.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Right;
-        _grafikGunluk.Legend.AlignmentVertical = LegendAlignmentVertical.Top;
+        // Açıklama: başlığın sağında, yan yana ve çerçevesiz.
+        Legend aciklama = _grafikGunluk.Legend;
+        aciklama.Visibility = DefaultBoolean.True;
+        aciklama.AlignmentHorizontal = LegendAlignmentHorizontal.Right;
+        aciklama.AlignmentVertical = LegendAlignmentVertical.TopOutside;
+        aciklama.Direction = LegendDirection.LeftToRight;
+        aciklama.Border.Visibility = DefaultBoolean.False;
+        aciklama.BackColor = Color.Transparent;
     }
 
     private GridView TahliliHazirla()
@@ -217,7 +224,7 @@ public class DashboardModul : ModulBase
 
     /// <summary>
     /// Son 30 gün: her gün için ortalama semptom şiddeti (çubuk);
-    /// gluten kazası olan günlere kırmızı kesikli dikey çizgi çekilir.
+    /// gluten kazası olan günler yarı saydam kırmızı şeritle gösterilir.
     /// </summary>
     private void GunlukGrafigiCiz(List<GunlukDurum> gunler)
     {
@@ -226,18 +233,21 @@ public class DashboardModul : ModulBase
         {
             _grafikGunluk.Series.Clear();
             _grafikGunluk.Titles.Clear();
-            _grafikGunluk.Titles.Add(GrafikBasligi($"Son {DashboardServisi.GrafikGunSayisi} gün: semptom şiddeti ve gluten kazaları"));
+            _grafikGunluk.Titles.Add(GrafikBasligi($"Semptom şiddeti (1–5) · son {DashboardServisi.GrafikGunSayisi} gün"));
 
             var seri = new Series("Ortalama semptom şiddeti", ViewType.Bar) { ArgumentScaleType = ScaleType.DateTime };
             seri.ToolTipPointPattern = "{A:dd.MM.yyyy}: ortalama şiddet {V:0.0}";
             // Semptom olmayan günler çizilmez (eksende "0" çizgileri kalabalık yapıyordu);
             // eksen yine de 30 günün tamamını gösterir (aşağıda WholeRange).
+            // Eksen saat ölçeğinde: çubuk günün tam ortasına (öğlen 12'ye) konur, kaza şeridi gece yarısından gece yarısına çizilir.
             foreach (GunlukDurum g in gunler.Where(g => g.SemptomSayisi > 0))
-                seri.Points.Add(new SeriesPoint(g.Gun, g.OrtalamaSiddet));
+                seri.Points.Add(new SeriesPoint(g.Gun.AddHours(12), g.OrtalamaSiddet));
             if (seri.View is BarSeriesView cubuk)
             {
-                cubuk.Color = Color.FromArgb(230, 160, 0);   // yıldızlarla aynı altın sarısı
-                cubuk.BarWidth = 0.7;
+                cubuk.Color = Color.FromArgb(240, 170, 30);   // yıldızlarla uyumlu altın sarısı
+                cubuk.FillStyle.FillMode = FillMode.Solid;
+                cubuk.Border.Visibility = DefaultBoolean.False;
+                cubuk.BarWidth = 14;   // saat cinsinden: günün yaklaşık %60'ı
             }
             _grafikGunluk.Series.Add(seri);
         }
@@ -250,12 +260,14 @@ public class DashboardModul : ModulBase
         // diyagram (eksenler) ancak o zaman oluşmuş olur.
         if (_grafikGunluk.Diagram is not XYDiagram d)
             return;
-        d.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Day;
+        d.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Hour;
         d.AxisX.DateTimeScaleOptions.GridAlignment = DateTimeGridAlignment.Week;
+        d.AxisX.DateTimeScaleOptions.AutoGrid = false;   // saat ölçeğinde de her hafta bir tarih etiketi
+        d.AxisX.DateTimeScaleOptions.GridSpacing = 1;
         d.AxisX.Label.TextPattern = "{A:dd.MM}";
         if (gunler.Count > 0)
         {
-            DateTime ilkGun = gunler[0].Gun.AddHours(-12), sonGun = gunler[^1].Gun.AddHours(12);
+            DateTime ilkGun = gunler[0].Gun, sonGun = gunler[^1].Gun.AddDays(1);
             d.AxisX.WholeRange.SetMinMaxValues(ilkGun, sonGun);
             d.AxisX.VisualRange.SetMinMaxValues(ilkGun, sonGun);
         }
@@ -268,23 +280,21 @@ public class DashboardModul : ModulBase
         d.AxisY.VisualRange.SideMarginsValue = 0;
         d.AxisY.NumericScaleOptions.AutoGrid = false;
         d.AxisY.NumericScaleOptions.GridSpacing = 1;
-        d.AxisY.Title.Text = "Şiddet (1–5)";
-        d.AxisY.Title.Visibility = DefaultBoolean.True;
+        SadeEksenler(d);
 
-        d.AxisX.ConstantLines.Clear();
+        // Gluten kazası olan gün: o günün tamamını kaplayan yarı saydam kırmızı şerit.
+        d.AxisX.Strips.Clear();
         bool ilk = true;
         foreach (GunlukDurum g in gunler.Where(g => g.GlutenKazasi))
         {
-            var cizgi = new ConstantLine("Gluten kazası", g.Gun)
+            var serit = new Strip("Gluten kazası", g.Gun, g.Gun.AddDays(1))
             {
-                Color = DXSkinColors.ForeColors.Critical,
+                Color = Color.FromArgb(45, 229, 57, 53),
                 ShowInLegend = ilk,
                 LegendText = "Gluten kazası olan gün"
             };
-            cizgi.LineStyle.DashStyle = DashStyle.Dash;
-            cizgi.LineStyle.Thickness = 2;
-            cizgi.Title.Visible = false;
-            d.AxisX.ConstantLines.Add(cizgi);
+            serit.FillStyle.FillMode = FillMode.Solid;
+            d.AxisX.Strips.Add(serit);
             ilk = false;
         }
     }
@@ -306,10 +316,22 @@ public class DashboardModul : ModulBase
                 seri.Points.Add(new SeriesPoint(tip.Metin(), sayi));
             seri.LabelsVisibility = DefaultBoolean.True;
             seri.Label.TextPattern = "{V}";
+            // Sayı beyaz kutu içinde değil, çubuğun ucunda sade yazı olarak.
+            if (seri.Label is BarSeriesLabel etiket)
+            {
+                etiket.Position = BarSeriesLabelPosition.Top;
+                etiket.Border.Visibility = DefaultBoolean.False;
+                etiket.LineVisibility = DefaultBoolean.False;   // sayının önündeki küçük bağlantı çizgisi olmasın
+                etiket.BackColor = Color.Transparent;
+                etiket.TextColor = DXSkinColors.ForeColors.ControlText;
+                etiket.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 10f, FontStyle.Bold);
+            }
             if (seri.View is BarSeriesView cubuk)
             {
-                cubuk.Color = Mavi;
-                cubuk.BarWidth = 0.45;
+                cubuk.Color = Tema.AnaYesil;
+                cubuk.FillStyle.FillMode = FillMode.Solid;
+                cubuk.Border.Visibility = DefaultBoolean.False;
+                cubuk.BarWidth = 0.4;
             }
             _grafikEnSik.Series.Add(seri);
         }
@@ -321,11 +343,37 @@ public class DashboardModul : ModulBase
         if (_grafikEnSik.Diagram is XYDiagram d)
         {
             d.Rotated = true;              // yatay çubuklar: uzun semptom adları okunur
+            SadeEksenler(d);
             d.AxisY.Visibility = DefaultBoolean.False;
             d.AxisY.GridLines.Visible = false;
         }
     }
 
-    private static ChartTitle GrafikBasligi(string metin) =>
-        new() { Text = metin, Font = new Font(AppearanceObject.DefaultFont.FontFamily, 10.5f, FontStyle.Bold) };
+    /// <summary>Başlık sola hizalı, yarı kalın: modern panolardaki gibi.</summary>
+    private static ChartTitle GrafikBasligi(string metin) => new()
+    {
+        Text = metin,
+        Alignment = StringAlignment.Near,
+        Font = new Font("Segoe UI Semibold", 12f),
+        Indent = 4
+    };
+
+    /// <summary>Çerçeve ve eksen çizgilerini kaldırır, ızgara çizgilerini soluk ve kesikli yapar.</summary>
+    private static void SadeEksenler(XYDiagram d)
+    {
+        d.DefaultPane.BorderVisible = false;
+        d.DefaultPane.FillStyle.FillMode = FillMode.Solid;
+        d.DefaultPane.BackColor = Color.Transparent;
+        foreach (Axis eksen in new Axis[] { d.AxisX, d.AxisY })
+        {
+            eksen.Color = Color.Transparent;   // eksen çizgisi görünmesin, yazılar kalsın
+            eksen.Tickmarks.Visible = false;
+            eksen.Tickmarks.MinorVisible = false;
+            eksen.Label.TextColor = DXSkinColors.ForeColors.DisabledText;
+        }
+        d.AxisX.GridLines.Visible = false;
+        d.AxisY.GridLines.Visible = true;
+        d.AxisY.GridLines.Color = Color.FromArgb(40, 128, 128, 128);
+        d.AxisY.GridLines.LineStyle.DashStyle = DashStyle.Dash;
+    }
 }
