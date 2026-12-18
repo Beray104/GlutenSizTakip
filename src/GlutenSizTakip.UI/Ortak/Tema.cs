@@ -9,10 +9,39 @@ public static class Tema
     /// <summary>Logodaki koyu yeşil; seçili satır, düğme ve menü vurgusunda kullanılır.</summary>
     public static readonly Color AnaYesil = Color.FromArgb(46, 125, 50);
 
+    /// <summary>Yan menünün pastel yeşil zemini.</summary>
+    public static readonly Color MenuZemini = Color.FromArgb(225, 240, 226);
+
+    /// <summary>Menüde fareyle üzerine gelinen satır.</summary>
+    public static readonly Color MenuUzerinde = Color.FromArgb(207, 231, 209);
+
+    /// <summary>Menüde seçili (açık) ekranın satırı.</summary>
+    public static readonly Color MenuSecili = Color.FromArgb(190, 222, 193);
+
+    /// <summary>Menü grup başlıklarının koyu yeşil yazı rengi.</summary>
+    public static readonly Color KoyuYesil = Color.FromArgb(27, 94, 32);
+
     private const string LogoKaynagi = "GlutenSizTakip.UI.Kaynaklar.logo.svg";
 
     /// <summary>Program açılırken bir kez çağrılır: DevExpress temasının vurgu rengini yeşil yapar.</summary>
     public static void Uygula() => WindowsFormsSettings.SetAccentColor(AnaYesil);
+
+    /// <summary>Yan menüyü pastel yeşile boyar: zemin, grup başlıkları, üzerine gelinen ve seçili satır.</summary>
+    public static void MenuyuBoya(DevExpress.XtraBars.Navigation.AccordionControl menu)
+    {
+        menu.Appearance.AccordionControl.BackColor = MenuZemini;
+        menu.ScrollBarMode = DevExpress.XtraBars.Navigation.ScrollBarMode.Touch;   // kaydırma çubuğu yer kaplamasın, gri şerit kalmasın
+        foreach (var gorunum in new[] { menu.Appearance.Group, menu.Appearance.Item })
+        {
+            gorunum.Default.BackColor = MenuZemini;
+            gorunum.Normal.BackColor = MenuZemini;
+            gorunum.Hovered.BackColor = MenuUzerinde;
+            gorunum.Pressed.BackColor = MenuSecili;
+        }
+        menu.Appearance.Group.Normal.ForeColor = KoyuYesil;
+        menu.Appearance.Group.Hovered.ForeColor = KoyuYesil;
+        menu.Appearance.Group.Pressed.ForeColor = KoyuYesil;
+    }
 
     /// <summary>Programın içine gömülü logo (Kaynaklar\logo.svg); bulunamazsa null döner, pencere varsayılan simgeyle açılır.</summary>
     public static SvgImage? Logo()

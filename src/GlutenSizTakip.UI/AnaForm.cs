@@ -86,6 +86,7 @@ public class AnaForm : FluentDesignForm
         _menu.Width = 290;
         _menu.ExpandElementMode = ExpandElementMode.Multiple;
         _menu.AllowItemSelection = true;   // açık ekran menüde vurgulu görünsün
+        Tema.MenuyuBoya(_menu);
         _menu.ElementClick += (_, e) =>
         {
             if (e.Element.Tag is Action islem)
@@ -119,22 +120,41 @@ public class AnaForm : FluentDesignForm
     /// <summary>Menünün en üstünde büyük logo ve uygulama adı; tıklanınca ana sayfa açılır. Menü daralınca sadece logo kalır.</summary>
     private AccordionControlElement LogoSatiri()
     {
+        Action anaSayfa = () => ModulAc(new DashboardModul());
+        // Satırın kendi yazısı ve ikonu yok; menü açıkken yerini aşağıdaki büyük başlık kontrolü alır.
         var satir = new AccordionControlElement(ElementStyle.Item)
         {
-            Text = "GlutenSiz Takip",
             Hint = "Ana sayfaya dön",
-            Height = 64,
-            Tag = (Action)(() => ModulAc(new DashboardModul()))
+            Tag = anaSayfa
         };
-        satir.ImageOptions.SvgImage = Tema.Logo();
-        // Menü bütün yazıları en büyük ikona göre hizalar; logo çok büyük olursa tüm satırlar sağa kayar.
-        satir.ImageOptions.SvgImageSize = new Size(32, 32);
-        var yazi = new Font(DevExpress.Utils.AppearanceObject.DefaultFont.FontFamily, 11.5f, FontStyle.Bold);   // tek satıra sığsın
-        foreach (var gorunum in new[] { satir.Appearance.Normal, satir.Appearance.Hovered, satir.Appearance.Pressed })
+        satir.ImageOptions.SvgImageSize = new Size(24, 24);
+        // Menü daraltılınca başlık kontrolü gizlenir; o zaman satırda küçük logo görünsün.
+        _menu.StateChanged += (_, _) =>
+            satir.ImageOptions.SvgImage = _menu.OptionsMinimizing.State == AccordionControlState.Minimized ? Tema.Logo() : null;
+
+        // Menü açıkken satırın yerine büyük logo ve uygulama adı gösterilir.
+        // Ayrı bir kontrol olduğu için boyutu diğer satırların hizasını etkilemez.
+        var baslik = new LabelControl
         {
-            gorunum.Font = yazi;
-            gorunum.ForeColor = Tema.AnaYesil;
-        }
+            Text = "GlutenSiz Takip",
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Height = 76,
+            Width = 255,   // menü genişliğine yakın: başlık satırın tamamını kaplasın
+            Cursor = Cursors.Hand,
+            ImageAlignToText = ImageAlignToText.LeftCenter,
+            Padding = new Padding(0),
+            Appearance =
+            {
+                Font = new Font(DevExpress.Utils.AppearanceObject.DefaultFont.FontFamily, 12.5f, FontStyle.Bold),
+                ForeColor = Tema.AnaYesil,
+                BackColor = Color.Transparent
+            }
+        };
+        baslik.ImageOptions.SvgImage = Tema.Logo();
+        baslik.ImageOptions.SvgImageSize = new Size(52, 52);
+        baslik.IndentBetweenImageAndText = 10;
+        baslik.Click += (_, _) => anaSayfa();
+        satir.HeaderControl = baslik;
         return satir;
     }
 
