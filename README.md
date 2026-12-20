@@ -83,6 +83,12 @@ GlutenSizTakip.slnx
     └── GlutenSizTakip.Entities    → varlık sınıfları, enum'lar, özel hata sınıfı
 ```
 
+Veritabanının ER diyagramı ve katmanların UML sınıf diyagramları: **[docs/diyagramlar](docs/diyagramlar/README.md)**
+
+<p align="center">
+  <a href="docs/diyagramlar/README.md"><img src="docs/diyagramlar/uml-1-kalitim.png" alt="UML: sağlık kayıtları ve kalıtım" width="560"></a>
+</p>
+
 ### Nesne yönelimli tasarım
 
 | Kavram | Projede nerede |
