@@ -161,3 +161,17 @@ public class MakaleDurumuConfiguration : IEntityTypeConfiguration<MakaleDurumu>
         builder.HasIndex(m => m.MakaleKodu).IsUnique();   // her makale için tek durum kaydı
     }
 }
+
+public class KullaniciConfiguration : IEntityTypeConfiguration<Kullanici>
+{
+    public void Configure(EntityTypeBuilder<Kullanici> builder)
+    {
+        builder.ToTable("Kullanicilar");
+        builder.HasKey(k => k.Id);
+        builder.Property(k => k.Ad).IsRequired().HasMaxLength(Kullanici.AdUzunlugu);
+        builder.HasIndex(k => k.Ad).IsUnique();
+        // Sabit uzunluklu ikili veri: 32 baytlık özet, 16 baytlık tuz.
+        builder.Property(k => k.SifreOzeti).IsRequired().HasColumnType("binary(32)");
+        builder.Property(k => k.SifreTuzu).IsRequired().HasColumnType("binary(16)");
+    }
+}
