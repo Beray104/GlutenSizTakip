@@ -1,5 +1,5 @@
 ﻿using System.Globalization;
-using GlutenSizTakip.Business.Servisler;
+using GlutenSizTakip.UI.Formlar;
 using GlutenSizTakip.UI.Ortak;
 
 namespace GlutenSizTakip.UI;
@@ -25,15 +25,11 @@ internal static class Program
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => Mesaj.Hata(e.Exception);
 
-        // Veritabanı yoksa oluştur, eksik tablolar varsa ekle.
-        try
+        // Giriş penceresi veritabanını da hazırlar; giriş yapılmadan ana pencere açılmaz.
+        using (var giris = new GirisForm())
         {
-            VeritabaniServisi.Hazirla();
-        }
-        catch (Exception ex)
-        {
-            Mesaj.Hata(ex);
-            return;
+            if (giris.ShowDialog() != DialogResult.OK)
+                return;
         }
 
         Application.Run(new AnaForm());
