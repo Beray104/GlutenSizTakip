@@ -4,20 +4,22 @@ using GlutenSizTakip.Entities.Enums;
 namespace GlutenSizTakip.Business.Servisler;
 
 /// <summary>Bir günün semptom ve kaza bilgisi (grafik için).</summary>
-/// <param name="OrtalamaSiddet">O günkü semptomların ortalama şiddeti; semptom yoksa 0.</param>
-public record GunlukDurum(DateTime Gun, int SemptomSayisi, double OrtalamaSiddet, bool GlutenKazasi);
+public record GunlukDurum(DateTime Gun, int SemptomSayisi, int ToplamSiddet, bool GlutenKazasi)
+{
+    /// <summary>O günkü semptomların ortalama şiddeti; semptom yoksa 0.</summary>
+    public double OrtalamaSiddet => SemptomSayisi == 0 ? 0 : Math.Round((double)ToplamSiddet / SemptomSayisi, 1);
+}
 
 /// <summary>Ana sayfada gösterilen özet bilgilerin tamamı.</summary>
 public record DashboardOzeti(
     int KazasizGunSerisi,
-    int BuHaftaSemptomSayisi,
-    double BuHaftaOrtalamaSiddet,
-    int GecenHaftaSemptomSayisi,
+    SemptomHaftasi BuHafta,
+    SemptomHaftasi GecenHafta,
     int BuAyKazaSayisi,
     List<TahlilKaydi> NormalDisiTahliller,
     int UrunSayisi,
     int GlutensizUrunSayisi,
-    List<GunlukDurum> SonGunler,
+    GunlukDurumListesi SonGunler,
     List<KeyValuePair<SemptomTipi, int>> EnSikSemptomlar,
     List<TakviyeDurumu> AktifTakviyeler,
     Randevu? SonrakiRandevu);
@@ -62,31 +64,36 @@ public class DashboardServisi
         List<SemptomKaydi> semptomlar = _semptomlar.Listele(grafikBasi, bugun);
         List<OgunKaydi> ogunler = _ogunler.Listele(grafikBasi, bugun);
 
-        DateTime buHaftaBasi = bugun.AddDays(-6);      // bugün dahil son 7 gün
-        DateTime gecenHaftaBasi = bugun.AddDays(-13);
-        List<SemptomKaydi> buHafta = semptomlar.Where(s => s.Tarih.Date >= buHaftaBasi).ToList();
-        int gecenHafta = semptomlar.Count(s => s.Tarih.Date >= gecenHaftaBasi && s.Tarih.Date < buHaftaBasi);
+        GunlukDurumListesi gunler = GunlukDurumlar(grafikBasi, bugun, semptomlar, ogunler);
 
         List<Urun> urunler = _urunler.Listele();
 
         return new DashboardOzeti(
             KazasizGunSerisi: _ogunler.KazasizGunSerisi(),
-            BuHaftaSemptomSayisi: buHafta.Count,
-            BuHaftaOrtalamaSiddet: buHafta.Count == 0 ? 0 : Math.Round(buHafta.Average(s => s.Siddet), 1),
-            GecenHaftaSemptomSayisi: gecenHafta,
+            BuHafta: HaftaOzeti(gunler, bugun),                  // bugün dahil son 7 gün
+            GecenHafta: HaftaOzeti(gunler, bugun.AddDays(-7)),   // ondan önceki 7 gün
             BuAyKazaSayisi: ogunler.Count(o => o.GlutenKazasi),
             NormalDisiTahliller: _tahliller.NormalDisiSonSonuclar(),
             UrunSayisi: urunler.Count,
             GlutensizUrunSayisi: urunler.Count(u => u.GlutenDurumu == GlutenDurumu.Glutensiz),
-            SonGunler: GunlukDurumlar(grafikBasi, bugun, semptomlar, ogunler),
+            SonGunler: gunler,
             EnSikSemptomlar: _semptomlar.EnSikSemptomlar(grafikBasi, bugun).Take(6).ToList(),
             AktifTakviyeler: _takviyeler.DurumlariGetir().Where(d => d.Takviye.Aktif).ToList(),
             SonrakiRandevu: _randevular.SonrakiRandevu());
     }
 
+    /// <summary>Verilen günde biten 7 günün semptom özeti.</summary>
+    private static SemptomHaftasi HaftaOzeti(GunlukDurumListesi gunler, DateTime sonGun)
+    {
+        var hafta = new SemptomHaftasi();
+        for (int i = 0; i < 7; i++)
+            hafta += gunler[sonGun.AddDays(-i)];
+        return hafta;
+    }
+
     /// <summary>Aralıktaki her gün için (kayıt olmayan günler dahil) semptom ve kaza bilgisi.</summary>
-    private static List<GunlukDurum> GunlukDurumlar(DateTime bas, DateTime bitis,
-                                                   List<SemptomKaydi> semptomlar, List<OgunKaydi> ogunler)
+    private static GunlukDurumListesi GunlukDurumlar(DateTime bas, DateTime bitis,
+                                                     List<SemptomKaydi> semptomlar, List<OgunKaydi> ogunler)
     {
         var gunlukSemptom = semptomlar.GroupBy(s => s.Tarih.Date).ToDictionary(g => g.Key, g => g.ToList());
         var kazaGunleri = ogunler.Where(o => o.GlutenKazasi).Select(o => o.Tarih.Date).ToHashSet();
@@ -98,9 +105,9 @@ public class DashboardServisi
             sonuc.Add(new GunlukDurum(
                 gun,
                 gununSemptomlari?.Count ?? 0,
-                gununSemptomlari == null ? 0 : Math.Round(gununSemptomlari.Average(s => s.Siddet), 1),
+                gununSemptomlari?.Sum(s => s.Siddet) ?? 0,
                 kazaGunleri.Contains(gun)));
         }
-        return sonuc;
+        return new GunlukDurumListesi(sonuc);
     }
 }

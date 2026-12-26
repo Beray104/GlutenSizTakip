@@ -215,17 +215,13 @@ public class DashboardModul : ModulBase
         string kaza = o.BuAyKazaSayisi == 0 ? "Son 30 günde gluten kazası yok, böyle devam!" : $"Son 30 günde {o.BuAyKazaSayisi} gluten kazası";
         _karsilama.Goster(SeriHedefi.Hesapla(o.KazasizGunSerisi), $"{DateTime.Today:d MMMM yyyy, dddd} · {kaza}");
 
-        string karsilastirma = o.BuHaftaSemptomSayisi.CompareTo(o.GecenHaftaSemptomSayisi) switch
-        {
-            < 0 => $"Geçen haftadan az ({o.GecenHaftaSemptomSayisi}) ↓",
-            > 0 => $"Geçen haftadan fazla ({o.GecenHaftaSemptomSayisi}) ↑",
-            _ => $"Geçen haftayla aynı ({o.GecenHaftaSemptomSayisi})"
-        };
-        _kutuSemptom.Goster($"{o.BuHaftaSemptomSayisi}",
-            o.BuHaftaSemptomSayisi == 0 ? karsilastirma
-                                       : $"Ortalama şiddet {o.BuHaftaOrtalamaSiddet:0.0}/5 · {karsilastirma}",
-            o.BuHaftaSemptomSayisi > o.GecenHaftaSemptomSayisi ? DXSkinColors.ForeColors.Critical
-            : o.BuHaftaSemptomSayisi == 0 ? Yesil : Mavi);
+        SemptomHaftasi buHafta = o.BuHafta, gecenHafta = o.GecenHafta;
+        string karsilastirma = buHafta < gecenHafta ? $"Geçen haftadan az ({gecenHafta.Sayi}) ↓"
+                             : buHafta > gecenHafta ? $"Geçen haftadan fazla ({gecenHafta.Sayi}) ↑"
+                             : $"Geçen haftayla aynı ({gecenHafta.Sayi})";
+        _kutuSemptom.Goster($"{buHafta.Sayi}",
+            buHafta.Sayi == 0 ? karsilastirma : $"Ortalama şiddet {buHafta.OrtalamaSiddet:0.0}/5 · {karsilastirma}",
+            buHafta > gecenHafta ? DXSkinColors.ForeColors.Critical : buHafta.Sayi == 0 ? Yesil : Mavi);
 
         int disari = o.NormalDisiTahliller.Count;
         _kutuTahlil.Goster($"{disari}",
@@ -258,7 +254,7 @@ public class DashboardModul : ModulBase
     /// Son 30 gün: her gün için ortalama semptom şiddeti (çubuk);
     /// gluten kazası olan günler yarı saydam kırmızı şeritle gösterilir.
     /// </summary>
-    private void GunlukGrafigiCiz(List<GunlukDurum> gunler)
+    private void GunlukGrafigiCiz(GunlukDurumListesi gunler)
     {
         _grafikGunluk.BeginInit();
         try
