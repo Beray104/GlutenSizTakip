@@ -7,14 +7,15 @@ using DevExpress.XtraGrid.Views.Grid;
 using GlutenSizTakip.Business.Servisler;
 using GlutenSizTakip.Entities.Concrete;
 using GlutenSizTakip.Entities.Enums;
+using GlutenSizTakip.UI.Formlar;
 using GlutenSizTakip.UI.Ortak;
 
 namespace GlutenSizTakip.UI.Moduller;
 
 /// <summary>
-/// Ana sayfa (dashboard): üstte dört özet kutucuğu, ortada son 30 günün semptom grafiği
+/// Ana sayfa (dashboard): üstte karşılama, hızlı ekleme ve kazasız gün halkası, altında dört özet kartı, ortada son 30 günün semptom grafiği
 /// (gluten kazası olan günler yarı saydam kırmızı şeritle) ve en sık semptomlar, altta referans dışı tahliller.
-/// Kutucuklara tıklanınca ilgili ekran açılır.
+/// Kartlara tıklanınca ilgili ekran açılır.
 /// </summary>
 public class DashboardModul : ModulBase
 {
@@ -23,11 +24,11 @@ public class DashboardModul : ModulBase
 
     private readonly DashboardServisi _servis = new();
 
-    private readonly OzetKutusu _kutuSeri = new("Kazasız gün serisi");
-    private readonly OzetKutusu _kutuSemptom = new("Haftalık semptomlar");
-    private readonly OzetKutusu _kutuTahlil = new("Referans dışı tahliller");
-    private readonly OzetKutusu _kutuRandevu = new("Sonraki randevu");
-    private readonly OzetKutusu _kutuTakviye = new("Bugünkü takviyeler");
+    private readonly KarsilamaPaneli _karsilama = new();
+    private readonly OzetKutusu _kutuSemptom = new("Haftalık semptomlar", Ikonlar.Semptom);
+    private readonly OzetKutusu _kutuTahlil = new("Referans dışı tahliller", Ikonlar.Tahlil);
+    private readonly OzetKutusu _kutuTakviye = new("Bugünkü takviyeler", Ikonlar.Takviye);
+    private readonly OzetKutusu _kutuRandevu = new("Sonraki randevu", Ikonlar.Takvim);
 
     private readonly ChartControl _grafikGunluk = new();
     private readonly ChartControl _grafikEnSik = new();
@@ -42,45 +43,76 @@ public class DashboardModul : ModulBase
         _gridTahlilView = TahliliHazirla();
         GrafikleriHazirla();
 
-        _kutuSeri.Tiklandi += (_, _) => BaskaModulAc(new OgunGunluguModul());
-        _kutuSemptom.Tiklandi += (_, _) => BaskaModulAc(new SemptomTakibiModul());
-        _kutuTahlil.Tiklandi += (_, _) => BaskaModulAc(new TahlilTakibiModul());
-        _kutuRandevu.Tiklandi += (_, _) => BaskaModulAc(new TakvimModul());
-        _kutuTakviye.Tiklandi += (_, _) => BaskaModulAc(new TakviyeModul());
+        _karsilama.SeriTiklandi += (_, _) => BaskaModulAc(new OgunGunluguModul());
+        _karsilama.DugmeEkle("Öğün ekle", Ikonlar.Ogun, () => HizliEkle(new OgunDuzenleForm(new OgunServisi(), null)));
+        _karsilama.DugmeEkle("Semptom ekle", Ikonlar.Semptom, () => HizliEkle(new SemptomDuzenleForm(new SemptomServisi(), null)));
+        _karsilama.DugmeEkle("Ürün kontrol et", Ikonlar.Barkod, () => BaskaModulAc(new UrunKontrolModul()));
 
-        // Düzen: 3 satır — kutucuklar (sabit), grafikler (esnek), tahlil listesi (sabit).
-        var duzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, 140));
+        _kutuSemptom.Click += (_, _) => BaskaModulAc(new SemptomTakibiModul());
+        _kutuTahlil.Click += (_, _) => BaskaModulAc(new TahlilTakibiModul());
+        _kutuRandevu.Click += (_, _) => BaskaModulAc(new TakvimModul());
+        _kutuTakviye.Click += (_, _) => BaskaModulAc(new TakviyeModul());
+
+        // Düzen: 4 satır — karşılama, özet kartları (sabit), grafikler (esnek), tahlil listesi (sabit).
+        var duzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
+        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(148)));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(122)));
         duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));
+        duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(140)));
 
-        var kutular = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = Padding.Empty };
-        for (int i = 0; i < 5; i++)
-            kutular.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
-        kutular.Controls.Add(_kutuSeri, 0, 0);
-        kutular.Controls.Add(_kutuSemptom, 1, 0);
-        kutular.Controls.Add(_kutuTahlil, 2, 0);
-        kutular.Controls.Add(_kutuTakviye, 3, 0);
-        kutular.Controls.Add(_kutuRandevu, 4, 0);
+        OzetKutusu[] kutular = [_kutuSemptom, _kutuTahlil, _kutuTakviye, _kutuRandevu];
+        var kutuSatiri = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = kutular.Length, RowCount = 1, Margin = Padding.Empty };
+        for (int i = 0; i < kutular.Length; i++)
+        {
+            kutuSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / kutular.Length));
+            kutuSatiri.Controls.Add(kutular[i], i, 0);
+        }
 
         var grafikler = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
         grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
-        _grafikGunluk.Margin = _grafikEnSik.Margin = new Padding(6);
-        grafikler.Controls.Add(_grafikGunluk, 0, 0);
-        grafikler.Controls.Add(_grafikEnSik, 1, 0);
+        grafikler.Controls.Add(Kart(_grafikGunluk), 0, 0);
+        grafikler.Controls.Add(Kart(_grafikEnSik), 1, 0);
 
-        var tahlilAlani = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6) };
         _lblTahlilBaslik.Dock = DockStyle.Top;
-        _lblTahlilBaslik.Padding = new Padding(0, 0, 0, 4);
-        _lblTahlilBaslik.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 10f, FontStyle.Bold);
-        tahlilAlani.Controls.Add(_gridTahlil);
-        tahlilAlani.Controls.Add(_lblTahlilBaslik);
+        _lblTahlilBaslik.Padding = new Padding(4, 0, 0, 6);
+        _lblTahlilBaslik.Appearance.Font = new Font("Segoe UI Semibold", 11f);
 
-        duzen.Controls.Add(kutular, 0, 0);
-        duzen.Controls.Add(grafikler, 0, 1);
-        duzen.Controls.Add(tahlilAlani, 0, 2);
+        duzen.Controls.Add(_karsilama, 0, 0);
+        duzen.Controls.Add(kutuSatiri, 0, 1);
+        duzen.Controls.Add(grafikler, 0, 2);
+        duzen.Controls.Add(Kart(_gridTahlil, _lblTahlilBaslik), 0, 3);
         Controls.Add(duzen);
+
+        RenkleriUygula();
+        LookAndFeel.StyleChanged += (_, _) => RenkleriUygula();   // başlıktaki tema seçici kullanılınca kartlar da uyum sağlasın
+    }
+
+    /// <summary>Verilen kontrolleri yuvarlak köşeli bir kartın içine koyar.</summary>
+    private static YuvarlakKart Kart(params Control[] icerik)
+    {
+        var kart = new YuvarlakKart();
+        kart.Controls.AddRange(icerik);
+        return kart;
+    }
+
+    private void RenkleriUygula()
+    {
+        _grafikGunluk.BackColor = _grafikEnSik.BackColor = YuvarlakKart.Zemin;
+        _lblTahlilBaslik.BackColor = YuvarlakKart.Zemin;
+        Invalidate(true);
+    }
+
+    /// <summary>Ekleme penceresini ana sayfadan ayrılmadan açar; kaydedilirse özet yenilenir.</summary>
+    private void HizliEkle(XtraForm form)
+    {
+        using (form)
+        {
+            if (form.ShowDialog(FindForm()) != DialogResult.OK)
+                return;
+        }
+        Yenile();
+        VeriDegistiBildir();
     }
 
     private void GrafikleriHazirla()
@@ -112,6 +144,7 @@ public class DashboardModul : ModulBase
         var gorunum = new GridView(_gridTahlil);
         _gridTahlil.Dock = DockStyle.Fill;
         _gridTahlil.MainView = gorunum;
+        gorunum.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;   // çerçeveyi kart çiziyor
         gorunum.OptionsBehavior.Editable = false;
         gorunum.OptionsView.ShowGroupPanel = false;
         gorunum.OptionsView.ShowIndicator = false;
@@ -179,9 +212,8 @@ public class DashboardModul : ModulBase
 
     private void KutulariDoldur(DashboardOzeti o)
     {
-        _kutuSeri.Goster($"{o.KazasizGunSerisi} gün",
-            o.BuAyKazaSayisi == 0 ? "Son 30 günde gluten kazası yok. Böyle devam! 🌾" : $"Son 30 günde {o.BuAyKazaSayisi} gluten kazası",
-            o.BuAyKazaSayisi == 0 ? Yesil : DXSkinColors.ForeColors.Warning);
+        string kaza = o.BuAyKazaSayisi == 0 ? "Son 30 günde gluten kazası yok, böyle devam!" : $"Son 30 günde {o.BuAyKazaSayisi} gluten kazası";
+        _karsilama.Goster(SeriHedefi.Hesapla(o.KazasizGunSerisi), $"{DateTime.Today:d MMMM yyyy, dddd} · {kaza}");
 
         string karsilastirma = o.BuHaftaSemptomSayisi.CompareTo(o.GecenHaftaSemptomSayisi) switch
         {
@@ -190,7 +222,7 @@ public class DashboardModul : ModulBase
             _ => $"Geçen haftayla aynı ({o.GecenHaftaSemptomSayisi})"
         };
         _kutuSemptom.Goster($"{o.BuHaftaSemptomSayisi}",
-            o.BuHaftaSemptomSayisi == 0 ? "Bu hafta semptom yok · " + karsilastirma
+            o.BuHaftaSemptomSayisi == 0 ? karsilastirma
                                        : $"Ortalama şiddet {o.BuHaftaOrtalamaSiddet:0.0}/5 · {karsilastirma}",
             o.BuHaftaSemptomSayisi > o.GecenHaftaSemptomSayisi ? DXSkinColors.ForeColors.Critical
             : o.BuHaftaSemptomSayisi == 0 ? Yesil : Mavi);

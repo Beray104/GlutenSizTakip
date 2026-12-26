@@ -1,72 +1,84 @@
 using System.ComponentModel;
-using DevExpress.LookAndFeel;
-using DevExpress.Utils;
-using DevExpress.XtraEditors;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using DevExpress.Utils.Svg;
 
 namespace GlutenSizTakip.UI.Ortak;
 
 /// <summary>
-/// Ana sayfadaki özet kutucuğu: küçük başlık, büyük renkli değer ve altında açıklama.
-/// Solunda renkli bir şerit vardır; tıklanınca ilgili ekran açılır (Tiklandi olayı).
+/// Ana sayfadaki özet kartı: renkli yuvarlak içinde ikon, küçük başlık, büyük değer ve açıklama.
+/// Tıklanınca (Click) ilgili ekran açılır; fareyle üzerine gelinince kenarı renklenir.
 /// </summary>
 [DesignerCategory("Code")]
-public class OzetKutusu : PanelControl
+public class OzetKutusu : YuvarlakKart
 {
-    private readonly Panel _serit = new() { Dock = DockStyle.Left, Width = 6 };
-    private readonly LabelControl _lblBaslik = new();
-    private readonly LabelControl _lblDeger = new();
-    private readonly LabelControl _lblDetay = new();
+    private readonly string _baslik;
+    private readonly SvgImage? _ikon;
+    private string _deger = "—";
+    private string _detay = string.Empty;
+    private Color _renk = Tema.AnaYesil;
+    private bool _uzerinde;
 
-    /// <summary>Kutucuğun herhangi bir yerine tıklanınca tetiklenir.</summary>
-    public event EventHandler? Tiklandi;
-
-    public OzetKutusu(string baslik)
+    public OzetKutusu(string baslik, string ikon)
     {
-        Dock = DockStyle.Fill;
-        Margin = new Padding(6);
+        _baslik = baslik;
+        _ikon = Ikonlar.Getir(ikon);
         Cursor = Cursors.Hand;
-
-        _lblBaslik.Text = baslik;
-        _lblBaslik.Appearance.ForeColor = DXSkinColors.ForeColors.ControlText;
-        _lblBaslik.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 9.5f);
-        _lblBaslik.AutoSizeMode = LabelAutoSizeMode.None;
-        _lblBaslik.Appearance.TextOptions.Trimming = Trimming.EllipsisCharacter;   // dar ekranda "..." ile kısalsın
-
-        _lblDeger.Appearance.Font = new Font(AppearanceObject.DefaultFont.FontFamily, 24f, FontStyle.Bold);
-        _lblDeger.AutoSizeMode = LabelAutoSizeMode.None;
-        _lblDeger.Height = 46;
-
-        _lblDetay.AutoSizeMode = LabelAutoSizeMode.None;
-        _lblDetay.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
-        _lblDetay.Appearance.TextOptions.VAlignment = VertAlignment.Top;
-        _lblDetay.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
-
-        var icerik = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(10, 10, 6, 4) };
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-        icerik.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        icerik.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _lblBaslik.Dock = _lblDeger.Dock = _lblDetay.Dock = DockStyle.Fill;
-        icerik.Controls.Add(_lblBaslik, 0, 0);
-        icerik.Controls.Add(_lblDeger, 0, 1);
-        icerik.Controls.Add(_lblDetay, 0, 2);
-
-        Controls.Add(icerik);
-        Controls.Add(_serit);
-
-        // Tıklama, kutucuğun içindeki her parçadan gelse de aynı olayı tetiklesin.
-        foreach (Control c in new Control[] { this, icerik, _serit, _lblBaslik, _lblDeger, _lblDetay })
-        {
-            c.Cursor = Cursors.Hand;
-            c.Click += (_, _) => Tiklandi?.Invoke(this, EventArgs.Empty);
-        }
+        AccessibleName = baslik;
     }
 
-    /// <summary>Kutucuğun değerini, açıklamasını ve rengini günceller.</summary>
+    protected override Color KenarRengi => _uzerinde ? _renk : base.KenarRengi;
+
+    /// <summary>Kartın değerini, açıklamasını ve rengini günceller.</summary>
     public void Goster(string deger, string detay, Color renk)
     {
-        _lblDeger.Text = deger;
-        _lblDeger.Appearance.ForeColor = renk;
-        _lblDetay.Text = detay;
-        _serit.BackColor = renk;
+        (_deger, _detay, _renk) = (deger, detay, renk);
+        AccessibleDescription = $"{deger}. {detay}";
+        Invalidate();
+    }
+
+    protected override void IcerikCiz(Graphics g, GraphicsPath kartYolu)
+    {
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+        int bosluk = Olcek(14), daire = Olcek(40), sol = bosluk + daire + Olcek(12);
+        int genislik = Width - sol - Olcek(10);
+
+        using (var zemin = new SolidBrush(Color.FromArgb(32, _renk)))
+            g.FillEllipse(zemin, bosluk, bosluk, daire, daire);
+        if (_ikon != null)
+        {
+            int boy = Olcek(20), pay = (daire - boy) / 2;
+            using Image resim = new SvgBitmap(_ikon).Render(new Size(boy, boy), null);
+            g.DrawImage(resim, bosluk + pay, bosluk + pay, boy, boy);
+        }
+
+        using var baslikFontu = new Font("Segoe UI", 9.5f);
+        using var degerFontu = new Font("Segoe UI Semibold", 20f);
+        using var detayFontu = new Font("Segoe UI", 9f);
+        using var soluk = new SolidBrush(SolukYazi);
+        using var renkli = new SolidBrush(_renk);
+        using var tekSatir = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        using var cokSatir = new StringFormat(StringFormatFlags.LineLimit) { Trimming = StringTrimming.EllipsisWord };
+
+        int y = Olcek(10);
+        g.DrawString(_baslik, baslikFontu, soluk, new RectangleF(sol, y, genislik, Olcek(20)), tekSatir);
+        y += Olcek(18);
+        g.DrawString(_deger, degerFontu, renkli, new RectangleF(sol - Olcek(3), y, genislik, Olcek(38)), tekSatir);
+        y += Olcek(40);
+        g.DrawString(_detay, detayFontu, soluk, new RectangleF(sol, y, genislik, Height - y - Olcek(6)), cokSatir);
+    }
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        _uzerinde = true;
+        Invalidate();
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        _uzerinde = false;
+        Invalidate();
     }
 }

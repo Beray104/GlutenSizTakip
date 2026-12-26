@@ -248,7 +248,7 @@ public class AnaForm : FluentDesignForm
             _modulPaneli.ResumeLayout();
 
             Text = $"GlutenSiz Takip – {modul.Baslik}";
-            _lblKazasizSeri.Visible = modul is not DashboardModul;   // ana sayfada zaten ilk kutucukta yazıyor
+            _lblKazasizSeri.Visible = modul is not DashboardModul;   // ana sayfada zaten halkada yazıyor
             bool crud = modul is ICrudModul;
             _btnYeni.Enabled = _btnDuzenle.Enabled = _btnSil.Enabled = crud;
 

@@ -30,6 +30,7 @@ internal static class Program
         {
             if (giris.ShowDialog() != DialogResult.OK)
                 return;
+            Oturum.Kullanici = giris.GirisYapan;
         }
 
         Application.Run(new AnaForm());
