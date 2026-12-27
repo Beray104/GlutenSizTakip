@@ -148,6 +148,7 @@ public class DashboardModul : ModulBase
         gorunum.OptionsView.ShowIndicator = false;
         gorunum.OptionsDetail.EnableMasterViewMode = false;
         gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+        gorunum.Appearance.FocusedRow.BackColor = gorunum.Appearance.HideSelectionRow.BackColor = Tema.MenuZemini;
 
         gorunum.Columns.AddRange(new[]
         {

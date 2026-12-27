@@ -22,11 +22,10 @@ public static class Tablo
 
         gorunum.OptionsBehavior.Editable = false;               // düzenleme ayrı pencerede
         gorunum.OptionsDetail.EnableMasterViewMode = false;     // ilişkili listeler için alt tablo (⊞) açılmasın
-        gorunum.OptionsView.ShowGroupPanel = true;              // sütun sürükleyerek gruplama
         gorunum.OptionsView.ShowFooter = true;
         gorunum.OptionsFind.AlwaysVisible = true;               // üstte arama kutusu
         gorunum.OptionsFind.FindNullPrompt = aramaIpucu;
-        gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+        FerahGorunum(gorunum);
 
         // Satıra çift tıklayınca düzenle.
         gorunum.DoubleClick += (_, _) =>
@@ -39,6 +38,24 @@ public static class Tablo
         grid.KeyDown += (_, e) => { if (e.KeyCode == Keys.Delete) silTusunaBasilinca(); };
 
         return gorunum;
+    }
+
+    /// <summary>
+    /// Yüksek satırlar, dikey çizgisiz sade tablo. Gruplama paneli gizlidir;
+    /// sütun başlığına sağ tıklanarak yine açılabilir.
+    /// </summary>
+    public static void FerahGorunum(GridView gorunum)
+    {
+        gorunum.RowHeight = 36;
+        gorunum.ColumnPanelRowHeight = 38;
+        gorunum.OptionsView.ShowGroupPanel = false;
+        gorunum.OptionsView.ShowIndicator = false;
+        gorunum.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+        gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+        gorunum.FocusRectStyle = DrawFocusRectStyle.None;
+        gorunum.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
+        gorunum.Appearance.HeaderPanel.ForeColor = Tema.KoyuYesil;
+        gorunum.Appearance.FocusedRow.BackColor = gorunum.Appearance.HideSelectionRow.BackColor = Tema.MenuZemini;
     }
 
     public static GridColumn Sutun(string alan, string baslik, int genislik) =>

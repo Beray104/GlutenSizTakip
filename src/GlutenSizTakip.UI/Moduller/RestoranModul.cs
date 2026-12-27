@@ -135,6 +135,7 @@ public class RestoranModul : ModulBase, ICrudModul
             Tablo.Sutun(nameof(RestoranYorumu.Puan), "Puan", 90),
             Tablo.Sutun(nameof(RestoranYorumu.Metin), "Yorum", 300)
         });
+        g.Columns[nameof(RestoranYorumu.Puan)].MinWidth = 105;   // beş yıldız her genişlikte sığsın
         g.Columns[nameof(RestoranYorumu.Metin)].ColumnEdit = uzunMetin;
         g.Columns[nameof(RestoranYorumu.Tarih)].DisplayFormat.FormatType = FormatType.DateTime;
         g.Columns[nameof(RestoranYorumu.Tarih)].DisplayFormat.FormatString = "dd.MM.yyyy";
