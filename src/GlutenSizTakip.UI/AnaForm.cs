@@ -11,7 +11,7 @@ namespace GlutenSizTakip.UI;
 
 /// <summary>
 /// Uygulamanın ana penceresi: solda gruplu yan menü, üstte başlık çubuğu,
-/// ortada açık modül ve başlık şeridi, altta kazasız gün serisi. Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
+/// ortada açık modül ve başlık şeridi, altta oturum bilgisi. Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
 /// </summary>
 [DesignerCategory("Code")]
 public class AnaForm : FluentDesignForm
@@ -22,12 +22,15 @@ public class AnaForm : FluentDesignForm
     private readonly PanelControl _modulPaneli = new();
     private readonly EkranBasligi _ekranBasligi = new();
     private readonly Panel _baslikAlani = new();
-    private readonly LabelControl _lblKazasizSeri = new();
+    private readonly LabelControl _lblDurum = new();
+    private readonly DashboardServisi _ozetServisi = new();
+
+    /// <summary>Menüde ilgilenilmesi gereken kayıt sayısı gösterilen satırlar (ör. Tahliller → 2 referans dışı).</summary>
+    private readonly Dictionary<Type, int> _uyariSayilari = new();
 
     /// <summary>Hangi modül türü menüdeki hangi satıra karşılık geliyor (açık ekranı menüde işaretlemek için).</summary>
     private readonly Dictionary<Type, AccordionControlElement> _menuSatirlari = new();
 
-    private readonly OgunServisi _ogunServisi = new();
     private ModulBase? _aktifModul;
 
     public AnaForm()
@@ -52,19 +55,19 @@ public class AnaForm : FluentDesignForm
         YanMenuyuOlustur();
         BaslikCubugunuOlustur();
 
-        // --- Orta alan: başlık şeridi, açık modül ve altında kazasız gün serisi ---
+        // --- Orta alan: başlık şeridi, açık modül ve altında oturum bilgisi ---
         _modulPaneli.Dock = DockStyle.Fill;
         _modulPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        _lblKazasizSeri.Dock = DockStyle.Bottom;
-        _lblKazasizSeri.AutoSizeMode = LabelAutoSizeMode.None;
-        _lblKazasizSeri.Height = 28;
-        _lblKazasizSeri.Padding = new Padding(16, 0, 0, 0);
-        _lblKazasizSeri.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        _lblDurum.Dock = DockStyle.Bottom;
+        _lblDurum.AutoSizeMode = LabelAutoSizeMode.None;
+        _lblDurum.Height = 28;
+        _lblDurum.Padding = new Padding(16, 0, 0, 0);
+        _lblDurum.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
         EkranBasliginiHazirla();
         _icerik.Dock = DockStyle.Fill;
         _icerik.Controls.Add(_modulPaneli);
         _icerik.Controls.Add(_baslikAlani);
-        _icerik.Controls.Add(_lblKazasizSeri);
+        _icerik.Controls.Add(_lblDurum);
 
         // Sıra önemli: önce doldurulan alan, sonra yan menü ve başlık çubuğu eklenir.
         Controls.Add(_icerik);
@@ -87,6 +90,7 @@ public class AnaForm : FluentDesignForm
         _menu.ExpandElementMode = ExpandElementMode.Multiple;
         _menu.AllowItemSelection = true;   // açık ekran menüde vurgulu görünsün
         Tema.MenuyuBoya(_menu);
+        _menu.CustomDrawElement += Menu_UyariSayisiCiz;
         _menu.ElementClick += (_, e) =>
         {
             if (e.Element.Tag is Action islem)
@@ -224,6 +228,27 @@ public class AnaForm : FluentDesignForm
         catch (Exception ex) { Mesaj.Hata(ex); }
     }
 
+    /// <summary>Menü satırının sağına, ilgilenilmesi gereken kayıt varsa kırmızı sayı rozeti çizer.</summary>
+    private void Menu_UyariSayisiCiz(object sender, CustomDrawElementEventArgs e)
+    {
+        Type? tur = _menuSatirlari.FirstOrDefault(s => s.Value == e.Element).Key;
+        if (tur == null || !_uyariSayilari.TryGetValue(tur, out int sayi) || sayi == 0
+            || _menu.OptionsMinimizing.State == AccordionControlState.Minimized)
+            return;
+
+        e.DrawHeaderBackground();
+        e.DrawImage();
+        e.DrawText();
+        Rectangle satir = e.ObjectInfo.HeaderBounds;
+        int yukseklik = LogicalToDeviceUnits(20), genislik = LogicalToDeviceUnits(28);
+        var rozet = new Rectangle(satir.Right - genislik - LogicalToDeviceUnits(14), satir.Y + (satir.Height - yukseklik) / 2, genislik, yukseklik);
+        e.Cache.FillRoundedRectangle(Color.FromArgb(211, 47, 47), rozet, new DevExpress.Utils.Drawing.CornerRadius(yukseklik / 2));
+        using var font = new Font("Segoe UI Semibold", 8.5f);
+        using var ortala = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        e.Cache.DrawString(sayi.ToString(), font, Brushes.White, rozet, ortala);
+        e.Handled = true;
+    }
+
     private BarButtonItem BaslikDugmesi(string metin, string svgResim, Action tiklaninca)
     {
         var dugme = new BarButtonItem
@@ -265,7 +290,6 @@ public class AnaForm : FluentDesignForm
 
             Text = $"GlutenSiz Takip – {modul.Baslik}";
             _ekranBasligi.Goster(modul.Baslik, modul.Aciklama, dugmelerGorunsun: modul is ICrudModul);
-            _lblKazasizSeri.Visible = modul is not DashboardModul;   // ana sayfada zaten halkada yazıyor
             _baslikAlani.Visible = modul is not DashboardModul;   // ana sayfanın kendi karşılama alanı var
 
             AcikEkraniVurgula();   // ana sayfadaki bir kutucukla açıldıysa da doğru satır vurgulansın
@@ -350,12 +374,16 @@ public class AnaForm : FluentDesignForm
     {
         try
         {
-            int seri = _ogunServisi.KazasizGunSerisi();
-            _lblKazasizSeri.Text = $"🌾 Kazasız gün serisi: {seri} gün";
+            DashboardOzeti ozet = _ozetServisi.OzetGetir();
+            _lblDurum.Text = $"{Oturum.Kullanici?.Ad}   ·   Giriş: {Oturum.GirisZamani:HH:mm}   ·   Kazasız gün serisi: {ozet.KazasizGunSerisi} gün";
+
+            _uyariSayilari[typeof(TahlilTakibiModul)] = ozet.NormalDisiTahliller.Count;
+            _uyariSayilari[typeof(TakviyeModul)] = ozet.AktifTakviyeler.Count(t => t.Gecikti);
+            _menu.Invalidate();
         }
         catch
         {
-            _lblKazasizSeri.Text = "Kazasız gün serisi hesaplanamadı";
+            _lblDurum.Text = "Özet bilgiler hesaplanamadı";
         }
     }
 }

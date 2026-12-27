@@ -6,4 +6,7 @@ namespace GlutenSizTakip.UI.Ortak;
 public static class Oturum
 {
     public static Kullanici? Kullanici { get; set; }
+
+    /// <summary>Uygulamaya giriş saati; alt bilgi çubuğunda gösterilir.</summary>
+    public static DateTime GirisZamani { get; } = DateTime.Now;
 }
