@@ -12,6 +12,7 @@ public static class Ikonlar
     public const string Ekle = "svgimages/icon%20builder/actions_add.svg";
     public const string Duzenle = "svgimages/icon%20builder/actions_edit.svg";
     public const string Sil = "svgimages/icon%20builder/actions_delete.svg";
+    public const string Geri = "svgimages/icon%20builder/actions_arrow3left.svg";
     public const string Yenile = "svgimages/icon%20builder/actions_refresh.svg";
     public const string Ogun = "svgimages/icon%20builder/travel_restaurant.svg";
     public const string Semptom = "svgimages/outlook%20inspired/doctor.svg";

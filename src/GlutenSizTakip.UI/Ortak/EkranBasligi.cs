@@ -29,8 +29,8 @@ public class EkranBasligi : YuvarlakKart
     protected override Brush ZeminFircasi(Rectangle alan) =>
         new LinearGradientBrush(alan, Tema.KoyuYesil, Color.FromArgb(76, 160, 80), 10f);
 
-    /// <summary>Şeridin sağına düğme ekler; ana düğme beyaz, diğerleri yarı saydam görünür.</summary>
-    public void DugmeEkle(string metin, string ikon, bool anaDugme, Action tiklaninca)
+    /// <summary>Şeridin sağına düğme ekler; ana düğme beyaz, diğerleri açık yeşil görünür.</summary>
+    public SimpleButton DugmeEkle(string metin, string ikon, bool anaDugme, Action tiklaninca)
     {
         var dugme = new SimpleButton
         {
@@ -46,6 +46,7 @@ public class EkranBasligi : YuvarlakKart
         dugme.ImageOptions.ImageToTextAlignment = ImageAlignToText.LeftCenter;
         dugme.Click += (_, _) => tiklaninca();
         _dugmeler.Controls.Add(dugme);
+        return dugme;
     }
 
     public void Goster(string baslik, string aciklama, bool dugmelerGorunsun)

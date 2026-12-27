@@ -22,6 +22,11 @@ public class AnaForm : FluentDesignForm
     private readonly PanelControl _modulPaneli = new();
     private readonly EkranBasligi _ekranBasligi = new();
     private readonly Panel _baslikAlani = new();
+
+    private SimpleButton[] _kayitDugmeleri = [];   // Yeni, Sil, Düzenle
+    private SimpleButton _btnSecilenleriSil = null!;
+    private SimpleButton _btnVazgec = null!;
+    private SecimModu? _secim;   // silinecek kayıtlar işaretlenirken dolu
     private readonly LabelControl _lblDurum = new();
     private readonly DashboardServisi _ozetServisi = new();
 
@@ -212,9 +217,90 @@ public class AnaForm : FluentDesignForm
         _baslikAlani.Padding = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(8), LogicalToDeviceUnits(10), LogicalToDeviceUnits(4));
         _baslikAlani.Controls.Add(_ekranBasligi);
 
-        _ekranBasligi.DugmeEkle("Yeni", Ikonlar.Ekle, true, () => KayitIslemi(m => m.YeniKayit()));
-        _ekranBasligi.DugmeEkle("Sil", Ikonlar.Sil, false, () => KayitIslemi(m => m.SeciliyiSil()));
-        _ekranBasligi.DugmeEkle("Düzenle", Ikonlar.Duzenle, false, () => KayitIslemi(m => m.SeciliyiDuzenle()));
+        _kayitDugmeleri =
+        [
+            _ekranBasligi.DugmeEkle("Yeni", Ikonlar.Ekle, true, () => KayitIslemi(m => m.YeniKayit())),
+            _ekranBasligi.DugmeEkle("Sil", Ikonlar.Sil, false, SilmeyiBaslat),
+            _ekranBasligi.DugmeEkle("Düzenle", Ikonlar.Duzenle, false, () => KayitIslemi(m => m.SeciliyiDuzenle()))
+        ];
+        _btnSecilenleriSil = _ekranBasligi.DugmeEkle("Seçilenleri sil", Ikonlar.Sil, true, SecilenleriSil);
+        _btnSecilenleriSil.Width = LogicalToDeviceUnits(170);
+        _btnVazgec = _ekranBasligi.DugmeEkle("Vazgeç", Ikonlar.Geri, false, SecimiBitir);
+        _btnSecilenleriSil.Visible = _btnVazgec.Visible = false;
+    }
+
+    /// <summary>Sil düğmesi: tablolu ekranlarda kutucuklu seçim modunu açar, takvimde seçili randevuyu siler.</summary>
+    private void SilmeyiBaslat()
+    {
+        if (_aktifModul is not ITopluSilme modul)
+        {
+            KayitIslemi(m => m.SeciliyiSil());
+            return;
+        }
+        if (modul.SilmeTablosu.DataRowCount == 0)
+        {
+            Mesaj.Uyari("Listede silinecek kayıt yok.");
+            return;
+        }
+
+        _secim = new SecimModu(modul.SilmeTablosu);
+        _secim.SecimDegisti += (_, _) => SecimSayisiniGoster();
+        SecimDugmeleriniGoster(true);
+        SecimSayisiniGoster();
+        _ekranBasligi.Goster(_aktifModul.Baslik, "Silmek istediğiniz kayıtların kutucuğunu işaretleyin", dugmelerGorunsun: true);
+    }
+
+    private void SecimSayisiniGoster()
+    {
+        int sayi = _secim?.Secilenler.Count ?? 0;
+        _btnSecilenleriSil.Text = $"Seçilenleri sil ({sayi})";
+        _btnSecilenleriSil.Enabled = sayi > 0;
+    }
+
+    private void SecimDugmeleriniGoster(bool secimAcik)
+    {
+        foreach (SimpleButton dugme in _kayitDugmeleri)
+            dugme.Visible = !secimAcik;
+        _btnSecilenleriSil.Visible = _btnVazgec.Visible = secimAcik;
+    }
+
+    private void SecimiBitir()
+    {
+        if (_secim == null)
+            return;
+        _secim.Bitir();
+        _secim = null;
+        SecimDugmeleriniGoster(false);
+        if (_aktifModul != null)
+            _ekranBasligi.Goster(_aktifModul.Baslik, _aktifModul.Aciklama, dugmelerGorunsun: _aktifModul is ICrudModul);
+    }
+
+    /// <summary>İşaretlenen kayıtları onay alıp siler; vazgeçilirse işaretler durur.</summary>
+    private void SecilenleriSil()
+    {
+        if (_aktifModul is not ITopluSilme modul || _secim?.Secilenler is not { Count: > 0 } secilenler)
+            return;
+
+        const int gosterilecek = 5;
+        string liste = string.Join("\n", secilenler.Take(gosterilecek).Select(s => "• " + modul.KayitAdi(s)));
+        if (secilenler.Count > gosterilecek)
+            liste += $"\n• ... ve {secilenler.Count - gosterilecek} kayıt daha";
+        string uyari = modul.SilmeUyarisi.Length == 0 ? "" : "\n\n" + modul.SilmeUyarisi;
+        if (!Mesaj.Onay($"{secilenler.Count} kayıt silinsin mi? Bu işlem geri alınamaz.\n\n{liste}{uyari}"))
+            return;
+
+        try
+        {
+            foreach (object satir in secilenler)
+                modul.KaydiSil(satir);
+        }
+        catch (Exception ex) { Mesaj.Hata(ex); }
+        finally
+        {
+            // Hata olsa bile o ana kadar silinenler listeden düşsün.
+            SecimiBitir();
+            AktifModuluYenile();
+        }
     }
 
     /// <summary>Açık ekran kayıt işlemlerini destekliyorsa verilen işlemi onda çalıştırır.</summary>
@@ -273,6 +359,7 @@ public class AnaForm : FluentDesignForm
     {
         try
         {
+            SecimiBitir();   // yarım kalan seçim yeni ekrana taşınmasın
             _modulPaneli.SuspendLayout();
             if (_aktifModul != null)
             {
