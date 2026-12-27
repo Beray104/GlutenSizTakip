@@ -16,7 +16,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Restoranlar ekranı: solda restoranlar ve çapraz bulaş riskleri, sağda seçilen restoranın
 /// risk nedenleri, kontrolleri ve yorumları. Yorum eklenince risk hemen yeniden hesaplanır.
 /// </summary>
-public class RestoranModul : ModulBase, ICrudModul
+public class RestoranModul : ModulBase, ICrudModul, ITopluSilme
 {
     /// <summary>Soldaki listede bir satır (görünüm modeli).</summary>
     private sealed class Satir
@@ -301,6 +301,15 @@ public class RestoranModul : ModulBase, ICrudModul
         if (form.ShowDialog(FindForm()) == DialogResult.OK)
             Yenile(id);
     }
+
+    // --- Toplu silme (ITopluSilme) ---
+    public GridView SilmeTablosu => _gridView;
+
+    public string SilmeUyarisi => "Restoranların yorumları da silinir.";
+
+    public string KayitAdi(object satir) => ((Satir)satir).Ad;
+
+    public void KaydiSil(object satir) => _servis.Sil(((Satir)satir).Id);
 
     public void SeciliyiSil()
     {

@@ -16,7 +16,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Barkod okuyucular klavye gibi çalışıp sonunda Enter gönderdiği için,
 /// okuyucuyla okutmak da elle yazıp Enter'a basmak da aynı sorguyu başlatır.
 /// </summary>
-public class UrunKontrolModul : ModulBase, ICrudModul
+public class UrunKontrolModul : ModulBase, ICrudModul, ITopluSilme
 {
     private readonly UrunServisi _servis = new();
 
@@ -479,6 +479,26 @@ public class UrunKontrolModul : ModulBase, ICrudModul
         DuzenlemeAc(secili.Id);
     }
 
+    // --- Toplu silme (ITopluSilme) ---
+    public GridView SilmeTablosu => _gridView;
+
+    public string SilmeUyarisi => "";
+
+    public string KayitAdi(object satir) => satir.ToString()!;
+
+    public void KaydiSil(object satir)
+    {
+        var urun = (Urun)satir;
+        _servis.Sil(urun.Id);
+        if (_bulunanUrun?.Id == urun.Id)
+        {
+            // Kartta gösterilen ürün silindiyse kart "kayıtlı değil" durumuna geçer.
+            _bulunamayanBarkod = _bulunanUrun.Barkod;
+            _bulunanUrun = null;
+            BulunamadiGoster(_bulunamayanBarkod);
+        }
+    }
+
     public void SeciliyiSil()
     {
         Urun? secili = SeciliUrun();
@@ -493,14 +513,7 @@ public class UrunKontrolModul : ModulBase, ICrudModul
 
         try
         {
-            _servis.Sil(secili.Id);
-            if (_bulunanUrun?.Id == secili.Id)
-            {
-                // Kartta gösterilen ürün silindiyse kart "kayıtlı değil" durumuna geçer.
-                _bulunamayanBarkod = _bulunanUrun.Barkod;
-                _bulunanUrun = null;
-                BulunamadiGoster(_bulunamayanBarkod);
-            }
+            KaydiSil(secili);
             Yenile();
             VeriDegistiBildir();
         }

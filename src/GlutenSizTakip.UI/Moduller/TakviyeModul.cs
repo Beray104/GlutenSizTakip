@@ -15,7 +15,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Takviye Takibi ekranı: kullanılan takviyeler, bugün alınıp alınmadığı (tek tıkla işaretlenir)
 /// ve son 30 gündeki uyum oranı. Saati geçtiği hâlde alınmayanlar turuncu gösterilir.
 /// </summary>
-public class TakviyeModul : ModulBase, ICrudModul
+public class TakviyeModul : ModulBase, ICrudModul, ITopluSilme
 {
     /// <summary>Tabloda bir satır (görünüm modeli): takviye bilgisi + bugünkü durum + uyum.</summary>
     private sealed class Satir
@@ -75,7 +75,7 @@ public class TakviyeModul : ModulBase, ICrudModul
         // "Bugün alındı" kutusuna tek tıklama: işaretle / geri al.
         _gridView.RowCellClick += (_, e) =>
         {
-            if (e.Column?.FieldName == nameof(Satir.Bugun) && _gridView.GetRow(e.RowHandle) is Satir s)
+            if (!SecimModu.AcikMi(_gridView) && e.Column?.FieldName == nameof(Satir.Bugun) && _gridView.GetRow(e.RowHandle) is Satir s)
                 BugunDegistir(s);
         };
 
@@ -198,6 +198,15 @@ public class TakviyeModul : ModulBase, ICrudModul
             VeriDegistiBildir();
         }
     }
+
+    // --- Toplu silme (ITopluSilme) ---
+    public GridView SilmeTablosu => _gridView;
+
+    public string SilmeUyarisi => "Takviyelerin tüm alım geçmişi de silinir.";
+
+    public string KayitAdi(object satir) => ((Satir)satir).Takviye.Ozet;
+
+    public void KaydiSil(object satir) => _servis.Sil(((Satir)satir).Id);
 
     public void SeciliyiSil()
     {

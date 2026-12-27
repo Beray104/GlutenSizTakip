@@ -52,3 +52,20 @@ public interface ICrudModul
     void SeciliyiDuzenle();
     void SeciliyiSil();
 }
+
+/// <summary>
+/// Kayıtları tabloda listeleyen ve birden fazlasını birlikte silebilen ekranlar bu arayüzü uygular.
+/// Ana pencere hangi tür kaydın silindiğini bilmez; tabloyu seçim moduna alır, işaretlenenleri ekrana geri verir.
+/// </summary>
+public interface ITopluSilme
+{
+    DevExpress.XtraGrid.Views.Grid.GridView SilmeTablosu { get; }
+
+    /// <summary>Onay sorusunda gösterilen ek uyarı (ör. "yorumları da silinir"); yoksa boş.</summary>
+    string SilmeUyarisi { get; }
+
+    /// <summary>Tablodaki satırın onay sorusunda görünen adı.</summary>
+    string KayitAdi(object satir);
+
+    void KaydiSil(object satir);
+}

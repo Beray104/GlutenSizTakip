@@ -13,7 +13,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Semptom Takibi ekranı: semptomları şiddetleri (yıldız) ve ilişkili oldukları
 /// öğünle birlikte listeler; ekleme, düzenleme ve silme SemptomServisi üzerinden yapılır.
 /// </summary>
-public class SemptomTakibiModul : ModulBase, ICrudModul
+public class SemptomTakibiModul : ModulBase, ICrudModul, ITopluSilme
 {
     private const string OgunSutunu = "OgunBilgisi";   // tabloda öğünü gösteren hesaplanan sütun
 
@@ -143,6 +143,15 @@ public class SemptomTakibiModul : ModulBase, ICrudModul
             VeriDegistiBildir();
         }
     }
+
+    // --- Toplu silme (ITopluSilme) ---
+    public GridView SilmeTablosu => _gridView;
+
+    public string SilmeUyarisi => "";
+
+    public string KayitAdi(object satir) => satir.ToString()!;
+
+    public void KaydiSil(object satir) => _servis.Sil(((SemptomKaydi)satir).Id);
 
     public void SeciliyiSil()
     {

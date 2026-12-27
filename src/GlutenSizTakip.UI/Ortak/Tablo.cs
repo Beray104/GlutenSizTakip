@@ -30,12 +30,13 @@ public static class Tablo
         // Satıra çift tıklayınca düzenle.
         gorunum.DoubleClick += (_, _) =>
         {
+            if (SecimModu.AcikMi(gorunum)) return;   // kutu işaretlerken düzenleme penceresi açılmasın
             var bilgi = gorunum.CalcHitInfo(grid.PointToClient(Control.MousePosition));
             if (bilgi.InRow) ciftTiklaninca();
         };
 
         // Delete tuşuyla sil.
-        grid.KeyDown += (_, e) => { if (e.KeyCode == Keys.Delete) silTusunaBasilinca(); };
+        grid.KeyDown += (_, e) => { if (e.KeyCode == Keys.Delete && !SecimModu.AcikMi(gorunum)) silTusunaBasilinca(); };
 
         return gorunum;
     }
