@@ -1,3 +1,5 @@
+using DevExpress.LookAndFeel;
+using DevExpress.Skins;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 
@@ -8,6 +10,9 @@ public static class Tema
 {
     /// <summary>Logodaki koyu yeşil; seçili satır, düğme ve menü vurgusunda kullanılır.</summary>
     public static readonly Color AnaYesil = Color.FromArgb(46, 125, 50);
+
+    /// <summary>Pencerelerin çok açık yeşil zemini; beyaz kartlar ve tablolar bunun üstünde durur.</summary>
+    public static readonly Color SayfaZemini = Color.FromArgb(241, 248, 242);
 
     /// <summary>Yan menünün pastel yeşil zemini.</summary>
     public static readonly Color MenuZemini = Color.FromArgb(225, 240, 226);
@@ -23,8 +28,19 @@ public static class Tema
 
     private const string LogoKaynagi = "GlutenSizTakip.UI.Kaynaklar.logo.svg";
 
-    /// <summary>Program açılırken bir kez çağrılır: DevExpress temasının vurgu rengini yeşil yapar.</summary>
-    public static void Uygula() => WindowsFormsSettings.SetAccentColor(AnaYesil);
+    /// <summary>Program açılırken bir kez çağrılır: DevExpress temasının vurgu ve zemin rengini yeşil yapar.</summary>
+    public static void Uygula()
+    {
+        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+        WindowsFormsSettings.SetAccentColor(AnaYesil);
+
+        // Temanın paletindeki gri zemin rengi değişince bütün pencereler ve paneller birlikte değişir.
+        SvgPalette palet = CommonSkins.GetSkin(UserLookAndFeel.Default).SvgPalettes[Skin.DefaultSkinPaletteName];
+        SvgColor? zemin = palet.Colors.FirstOrDefault(renk => renk.Name == "Background 0");
+        if (zemin != null)
+            zemin.Value = SayfaZemini;
+        LookAndFeelHelper.ForceDefaultLookAndFeelChanged();
+    }
 
     /// <summary>Yan menüyü pastel yeşile boyar: zemin, grup başlıkları, üzerine gelinen ve seçili satır.</summary>
     public static void MenuyuBoya(DevExpress.XtraBars.Navigation.AccordionControl menu)

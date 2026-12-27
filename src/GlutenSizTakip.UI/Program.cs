@@ -19,7 +19,7 @@ internal static class Program
         Thread.CurrentThread.CurrentCulture = turkce;
         Thread.CurrentThread.CurrentUICulture = turkce;
         DevExpress.XtraGrid.Localization.GridLocalizer.Active = new TurkceGridYazilari();
-        Tema.Uygula();   // yeşil vurgu rengi
+        Tema.Uygula();   // yeşil vurgu ve zemin rengi
 
         // Beklenmeyen bir hata uygulamayı kapatmasın, kullanıcıya mesaj olarak gösterilsin.
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
