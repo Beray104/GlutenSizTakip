@@ -182,7 +182,7 @@ public class AnaForm : FluentDesignForm
         return satir;
     }
 
-    /// <summary>Başlık çubuğu: örnek veri menüsü, açık ekrana göre çalışan kayıt düğmeleri ve tema seçici.</summary>
+    /// <summary>Başlık çubuğu: örnek veri menüsü, açık ekrana göre çalışan kayıt düğmeleri.</summary>
     private void BaslikCubugunuOlustur()
     {
         // Demo araçları ana menüde yer kaplamasın diye başlık çubuğunda açılır menü olarak durur.
@@ -198,14 +198,10 @@ public class AnaForm : FluentDesignForm
         _btnSil = BaslikDugmesi("Sil", Ikonlar.Sil, () => (_aktifModul as ICrudModul)?.SeciliyiSil());
         BarButtonItem btnYenile = BaslikDugmesi("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile());
 
-        var temaSecici = new SkinDropDownButtonItem { Alignment = BarItemLinkAlignment.Right, Hint = "Tema" };
-        _baslikCubugu.Items.Add(temaSecici);
-
-        // Sağa hizalı öğeler sağdan sola dizilir: ekranda soldan sağa "Örnek veri | Yeni Düzenle Sil Yenile | Tema" görünsün diye ters sırayla eklenir.
-        foreach (BarItem oge in new BarItem[] { temaSecici, btnYenile, _btnSil, _btnDuzenle, _btnYeni, ornekVeri })
+        // Sağa hizalı öğeler sağdan sola dizilir: ekranda soldan sağa "Örnek veri | Yeni Düzenle Sil Yenile" görünsün diye ters sırayla eklenir.
+        foreach (BarItem oge in new BarItem[] { btnYenile, _btnSil, _btnDuzenle, _btnYeni, ornekVeri })
             _baslikCubugu.TitleItemLinks.Add(oge);
-        _baslikCubugu.TitleItemLinks[1].BeginGroup = true;   // Yenile ile tema arasına ayırıcı
-        _baslikCubugu.TitleItemLinks[5].BeginGroup = true;   // Örnek veri ile Yeni arasına ayırıcı
+        _baslikCubugu.TitleItemLinks[4].BeginGroup = true;   // Örnek veri ile Yeni arasına ayırıcı
     }
 
     private BarButtonItem BaslikDugmesi(string metin, string svgResim, Action tiklaninca)

@@ -85,7 +85,6 @@ public class DashboardModul : ModulBase
         Controls.Add(duzen);
 
         RenkleriUygula();
-        LookAndFeel.StyleChanged += (_, _) => RenkleriUygula();   // başlıktaki tema seçici kullanılınca kartlar da uyum sağlasın
     }
 
     /// <summary>Verilen kontrolleri yuvarlak köşeli bir kartın içine koyar.</summary>
@@ -100,7 +99,6 @@ public class DashboardModul : ModulBase
     {
         _grafikGunluk.BackColor = _grafikEnSik.BackColor = YuvarlakKart.Zemin;
         _lblTahlilBaslik.BackColor = YuvarlakKart.Zemin;
-        Invalidate(true);
     }
 
     /// <summary>Ekleme penceresini ana sayfadan ayrılmadan açar; kaydedilirse özet yenilenir.</summary>
