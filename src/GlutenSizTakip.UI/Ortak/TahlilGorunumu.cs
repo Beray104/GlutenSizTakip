@@ -19,6 +19,13 @@ public static class TahlilGorunumu
         _ => "✓ Normal"
     };
 
+    public static EtiketTuru Etiket(TahlilSonucDurumu durum) => durum switch
+    {
+        TahlilSonucDurumu.Dusuk => EtiketTuru.Dikkat,
+        TahlilSonucDurumu.Yuksek => EtiketTuru.Olumsuz,
+        _ => EtiketTuru.Olumlu
+    };
+
     /// <summary>Düşük turuncu, yüksek kırmızı, normal yeşil (renkler seçili temaya uyar).</summary>
     public static Color DurumRengi(TahlilSonucDurumu durum) => durum switch
     {

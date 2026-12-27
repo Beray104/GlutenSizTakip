@@ -42,17 +42,13 @@ public class OgunGunluguModul : ModulBase, ICrudModul
         {
             if (e.Column.FieldName == nameof(OgunKaydi.OgunTipi) && e.Value is OgunTipi tip)
                 e.DisplayText = tip.Metin();
+            else if (e.Column.FieldName == nameof(OgunKaydi.GlutenKazasi) && e.Value is bool kaza)
+                e.DisplayText = kaza ? "⚠ Kaza" : "";
         };
 
-        // Gluten kazası olan satırları kırmızı ve kalın yaz (açık ve koyu temada okunur).
-        _gridView.RowStyle += (_, e) =>
-        {
-            if (e.RowHandle >= 0 && _gridView.GetRow(e.RowHandle) is OgunKaydi { GlutenKazasi: true })
-            {
-                e.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
-                e.Appearance.FontStyleDelta = FontStyle.Bold;
-            }
-        };
+        // Gluten kazası onay kutusu yerine kırmızı etiketle gösterilir; kazasız öğünde hücre boş kalır.
+        DurumEtiketi.Uygula<OgunKaydi>(_gridView, nameof(OgunKaydi.GlutenKazasi),
+            o => o.GlutenKazasi ? EtiketTuru.Olumsuz : null);
 
         Controls.Add(_grid);
         Controls.Add(_filtre);

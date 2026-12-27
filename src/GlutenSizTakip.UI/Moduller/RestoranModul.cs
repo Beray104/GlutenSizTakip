@@ -101,16 +101,10 @@ public class RestoranModul : ModulBase, ICrudModul
 
         _gridView.RowCellStyle += (_, e) =>
         {
-            if (_gridView.GetRow(e.RowHandle) is not Satir s)
-                return;
-            if (e.Column.FieldName == nameof(Satir.Risk))
-            {
-                e.Appearance.ForeColor = RiskGorunumu.Renk(s.Durum.Risk.Risk);
-                e.Appearance.FontStyleDelta = FontStyle.Bold;
-            }
-            else if (e.Column.FieldName == nameof(Satir.Semptom) && s.Semptom > 0)
+            if (e.Column.FieldName == nameof(Satir.Semptom) && _gridView.GetRow(e.RowHandle) is Satir { Semptom: > 0 })
                 e.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
         };
+        DurumEtiketi.Uygula<Satir>(_gridView, nameof(Satir.Risk), s => RiskGorunumu.Etiket(s.Durum.Risk.Risk));
         _gridView.FocusedRowObjectChanged += (_, _) => DetayiGoster();
     }
 
@@ -214,7 +208,7 @@ public class RestoranModul : ModulBase, ICrudModul
         {
             _lblAd.Text = "Restoran seçilmedi";
             _lblRisk.Text = "";
-            _lblNedenler.Text = "Ribbon'daki \"Yeni\" ile restoran ekleyebilir veya listeden birini seçebilirsiniz.";
+            _lblNedenler.Text = "Yukarıdaki \"Yeni\" ile restoran ekleyebilir veya listeden birini seçebilirsiniz.";
             _lblKontroller.Text = "";
             _lblYorumBaslik.Text = "Yorumlar";
             _gridYorum.DataSource = null;

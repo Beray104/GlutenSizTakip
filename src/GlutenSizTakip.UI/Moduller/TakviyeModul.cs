@@ -84,12 +84,9 @@ public class TakviyeModul : ModulBase, ICrudModul
             e.HighPriority = true;   // renk seçili (odaklı) satırda da görünsün
             if (!s.Aktif)
                 e.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
-            else if (s.Gecikti)
-            {
-                e.Appearance.ForeColor = DXSkinColors.ForeColors.Warning;
-                e.Appearance.FontStyleDelta = FontStyle.Bold;
-            }
         };
+        DurumEtiketi.Uygula<Satir>(_gridView, nameof(Satir.Durum), s =>
+            !s.Aktif ? EtiketTuru.Notr : s.Gecikti ? EtiketTuru.Dikkat : EtiketTuru.Olumlu);
 
         // Üstte bugünün özeti
         var ust = new PanelControl { Dock = DockStyle.Top, Height = 44, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
@@ -117,7 +114,7 @@ public class TakviyeModul : ModulBase, ICrudModul
                 Baslangic = d.Takviye.BaslangicTarihi,
                 Uyum = d.UyumYuzdesi ?? 0,
                 UyumMetni = d.BeklenenGun == 0 ? "—" : $"{d.AlinanGun}/{d.BeklenenGun}",
-                Durum = d.Takviye.Aktif ? "Kullanıyor" : "Bıraktı",
+                Durum = !d.Takviye.Aktif ? "Bıraktı" : d.BugunAlindi ? "✓ Alındı" : d.Gecikti ? "Saati geçti" : "Bekliyor",
                 Not = d.Takviye.Not,
                 Aktif = d.Takviye.Aktif,
                 Gecikti = d.Gecikti,
@@ -129,7 +126,7 @@ public class TakviyeModul : ModulBase, ICrudModul
             int geciken = aktifler.Count(d => d.Gecikti);
             if (aktifler.Count == 0)
             {
-                _lblOzet.Text = "Henüz takviye eklenmedi. Ribbon'daki \"Yeni\" ile ekleyebilirsiniz.";
+                _lblOzet.Text = "Henüz takviye eklenmedi. Yukarıdaki \"Yeni\" ile ekleyebilirsiniz.";
                 _lblOzet.Appearance.ForeColor = DXSkinColors.ForeColors.ControlText;
             }
             else if (alinan == aktifler.Count)

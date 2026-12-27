@@ -101,17 +101,7 @@ public class TahlilTakibiModul : ModulBase, ICrudModul
                 e.DisplayText = $"{t.Deger:0.###} {t.Birim}";
         };
 
-        // Durum hücresi renkli; referans dışı satırlar kalın.
-        _gridView.RowCellStyle += (_, e) =>
-        {
-            if (e.Column.FieldName == nameof(TahlilKaydi.Durum) && _gridView.GetRow(e.RowHandle) is TahlilKaydi t)
-                e.Appearance.ForeColor = TahlilGorunumu.DurumRengi(t.Durum);
-        };
-        _gridView.RowStyle += (_, e) =>
-        {
-            if (e.RowHandle >= 0 && _gridView.GetRow(e.RowHandle) is TahlilKaydi { Durum: not TahlilSonucDurumu.Normal })
-                e.Appearance.FontStyleDelta = FontStyle.Bold;
-        };
+        DurumEtiketi.Uygula<TahlilKaydi>(_gridView, nameof(TahlilKaydi.Durum), t => TahlilGorunumu.Etiket(t.Durum));
 
         // Seçili satır değişince o testin grafiği çizilir.
         _gridView.FocusedRowChanged += (_, _) => GrafigiCiz((_gridView.GetFocusedRow() as TahlilKaydi)?.TestAdi);

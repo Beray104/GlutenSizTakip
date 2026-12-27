@@ -148,14 +148,7 @@ public class UrunKontrolModul : ModulBase, ICrudModul
                 e.DisplayText = kaynak.Metin();
         };
 
-        _gridView.RowCellStyle += (_, e) =>
-        {
-            if (e.Column.FieldName == nameof(Urun.GlutenDurumu) && _gridView.GetRow(e.RowHandle) is Urun u)
-            {
-                e.Appearance.ForeColor = UrunGorunumu.DurumRengi(u.GlutenDurumu);
-                e.Appearance.FontStyleDelta = FontStyle.Bold;
-            }
-        };
+        DurumEtiketi.Uygula<Urun>(_gridView, nameof(Urun.GlutenDurumu), u => UrunGorunumu.Etiket(u.GlutenDurumu));
     }
 
     public override void Yenile()

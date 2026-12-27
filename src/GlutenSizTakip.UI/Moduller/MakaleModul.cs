@@ -98,9 +98,8 @@ public class MakaleModul : ModulBase
                 return;
             if (e.Column.FieldName == nameof(Satir.Baslik) && !s.Kayit.Okundu)
                 e.Appearance.FontStyleDelta = FontStyle.Bold;   // okunmayanlar kalın
-            else if (e.Column.FieldName == nameof(Satir.Durum) && s.Kayit.Okundu)
-                e.Appearance.ForeColor = TahlilGorunumu.Yesil;
         };
+        DurumEtiketi.Uygula<Satir>(_gridView, nameof(Satir.Durum), s => s.Kayit.Okundu ? EtiketTuru.Olumlu : EtiketTuru.Notr);
         _gridView.FocusedRowObjectChanged += (_, _) => MakaleyiGoster();
     }
 

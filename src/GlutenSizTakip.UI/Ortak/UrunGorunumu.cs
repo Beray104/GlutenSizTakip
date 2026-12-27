@@ -17,6 +17,14 @@ public static class UrunGorunumu
         _ => "? Bilinmiyor"
     };
 
+    public static EtiketTuru Etiket(GlutenDurumu durum) => durum switch
+    {
+        GlutenDurumu.Glutensiz => EtiketTuru.Olumlu,
+        GlutenDurumu.Riskli => EtiketTuru.Dikkat,
+        GlutenDurumu.GlutenIcerir => EtiketTuru.Olumsuz,
+        _ => EtiketTuru.Notr
+    };
+
     /// <summary>Glutensiz yeşil, riskli turuncu, gluten içeren kırmızı, bilinmeyen gri.</summary>
     public static Color DurumRengi(GlutenDurumu durum) => durum switch
     {

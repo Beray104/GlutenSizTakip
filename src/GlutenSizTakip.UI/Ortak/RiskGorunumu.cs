@@ -14,6 +14,14 @@ public static class RiskGorunumu
         _ => "? Bilgi yetersiz"
     };
 
+    public static EtiketTuru Etiket(BulasRiski risk) => risk switch
+    {
+        BulasRiski.Dusuk => EtiketTuru.Olumlu,
+        BulasRiski.Orta => EtiketTuru.Dikkat,
+        BulasRiski.Yuksek => EtiketTuru.Olumsuz,
+        _ => EtiketTuru.Notr
+    };
+
     public static Color Renk(BulasRiski risk) => risk switch
     {
         BulasRiski.Dusuk => TahlilGorunumu.Yesil,

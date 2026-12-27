@@ -176,14 +176,7 @@ public class DashboardModul : ModulBase
                 _ => e.DisplayText
             };
         };
-        gorunum.RowCellStyle += (_, e) =>
-        {
-            if (e.Column.FieldName == nameof(TahlilKaydi.Durum) && gorunum.GetRow(e.RowHandle) is TahlilKaydi t)
-            {
-                e.Appearance.ForeColor = TahlilGorunumu.DurumRengi(t.Durum);
-                e.Appearance.FontStyleDelta = FontStyle.Bold;
-            }
-        };
+        DurumEtiketi.Uygula<TahlilKaydi>(gorunum, nameof(TahlilKaydi.Durum), t => TahlilGorunumu.Etiket(t.Durum));
         gorunum.DoubleClick += (_, _) => BaskaModulAc(new TahlilTakibiModul());
         return gorunum;
     }
