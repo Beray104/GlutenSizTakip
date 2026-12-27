@@ -49,8 +49,8 @@ public class TakviyeDuzenleForm : XtraForm
         _txtDoz.Properties.NullValuePrompt = "İsteğe bağlı (ör. 1 tablet, 1000 IU, 5 damla)";
 
         _timeSaat.Properties.Mask.EditMask = "HH:mm";
-        _timeSaat.Properties.DisplayFormat.FormatString = "HH:mm";
         _timeSaat.Properties.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        _timeSaat.Properties.DisplayFormat.FormatString = "HH:mm";
         _timeSaat.Width = 90;
         _chkSaat.CheckedChanged += (_, _) => _timeSaat.Enabled = _chkSaat.Checked;
 
