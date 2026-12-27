@@ -22,6 +22,8 @@ public class OgunGunluguModul : ModulBase, ICrudModul
 
     public override string Baslik => "Öğün Günlüğü";
 
+    public override string Aciklama => "Yediklerinizi kaydedin, gluten kazalarını işaretleyin";
+
     public OgunGunluguModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Öğünlerde ara (ör. pilav, kahvaltı)...", SeciliyiDuzenle, SeciliyiSil);

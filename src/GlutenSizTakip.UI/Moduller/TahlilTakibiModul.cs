@@ -30,6 +30,8 @@ public class TahlilTakibiModul : ModulBase, ICrudModul
 
     public override string Baslik => "Tahlil Takibi";
 
+    public override string Aciklama => "Sonuçlarınızı referans aralığıyla karşılaştırın, değişimi grafikte izleyin";
+
     public TahlilTakibiModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Tahlillerde ara (ör. ferritin, B12)...", SeciliyiDuzenle, SeciliyiSil);

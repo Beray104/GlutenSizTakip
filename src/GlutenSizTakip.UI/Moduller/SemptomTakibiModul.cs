@@ -24,6 +24,8 @@ public class SemptomTakibiModul : ModulBase, ICrudModul
 
     public override string Baslik => "Semptom Takibi";
 
+    public override string Aciklama => "Semptomlarınızı şiddetiyle kaydedin, öğünlerle ilişkisini izleyin";
+
     public SemptomTakibiModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Semptomlarda ara (ör. şişkinlik, ağrı)...", SeciliyiDuzenle, SeciliyiSil);

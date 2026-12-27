@@ -42,6 +42,8 @@ public class TakviyeModul : ModulBase, ICrudModul
 
     public override string Baslik => "Takviye Takibi";
 
+    public override string Aciklama => "Bugün alınacakları işaretleyin, düzenli kullanımı izleyin";
+
     public TakviyeModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Takviyelerde ara (ör. demir, D vitamini)...", SeciliyiDuzenle, SeciliyiSil);

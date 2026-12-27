@@ -33,6 +33,8 @@ public class TakvimModul : ModulBase, ICrudModul
 
     public override string Baslik => "Kontrol Takvimi";
 
+    public override string Aciklama => "Doktor, tahlil ve diyetisyen randevularınız";
+
     public TakvimModul()
     {
         TakvimiHazirla();

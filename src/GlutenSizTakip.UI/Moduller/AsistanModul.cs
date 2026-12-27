@@ -38,6 +38,8 @@ public class AsistanModul : ModulBase
 
     public override string Baslik => "Asistan";
 
+    public override string Aciklama => "Kayıtlarınızı bilen yapay zekâ yardımcınız; teşhis koymaz";
+
     public AsistanModul()
     {
         _akis.Resize += (_, _) => BalonlariYerlestir();

@@ -37,6 +37,8 @@ public class MakaleModul : ModulBase
 
     public override string Baslik => "Makaleler";
 
+    public override string Aciklama => "Çölyak hakkında kaynaklı, kısa bilgilendirme yazıları";
+
     public MakaleModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Makalelerde ara (ör. yulaf, fritöz)...", () => { }, () => { });

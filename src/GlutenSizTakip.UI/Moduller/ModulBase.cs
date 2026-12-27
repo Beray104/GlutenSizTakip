@@ -19,6 +19,9 @@ public abstract class ModulBase : XtraUserControl
     /// <summary>Pencere başlığında ve menüde görünen ad.</summary>
     public abstract string Baslik { get; }
 
+    /// <summary>Başlık şeridinde ekran adının altında görünen kısa açıklama; her ekran kendininkini yazar.</summary>
+    public virtual string Aciklama => string.Empty;
+
     /// <summary>Ekrandaki verileri veritabanından yeniden yükler.</summary>
     public abstract void Yenile();
 
@@ -41,7 +44,7 @@ public abstract class ModulBase : XtraUserControl
 
 /// <summary>
 /// Ekle / Düzenle / Sil işlemlerini destekleyen modüller bu arayüzü uygular.
-/// Ana penceredeki Ribbon düğmeleri, açık modül bu arayüzü uyguluyorsa aktif olur.
+/// Ana penceredeki Yeni / Düzenle / Sil düğmeleri, açık modül bu arayüzü uyguluyorsa görünür.
 /// </summary>
 public interface ICrudModul
 {

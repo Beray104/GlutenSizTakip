@@ -49,6 +49,8 @@ public class RestoranModul : ModulBase, ICrudModul
 
     public override string Baslik => "Restoranlar";
 
+    public override string Aciklama => "Dışarıda yemeden önce çapraz bulaş riskini ve nedenlerini görün";
+
     public RestoranModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Restoranlarda ara (ör. kafe, merkez)...", SeciliyiDuzenle, SeciliyiSil);

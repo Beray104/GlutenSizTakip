@@ -41,6 +41,8 @@ public class UrunKontrolModul : ModulBase, ICrudModul
 
     public override string Baslik => "Ürün Kontrol";
 
+    public override string Aciklama => "Barkod ya da etiket fotoğrafıyla gluten durumunu kontrol edin";
+
     public UrunKontrolModul()
     {
         _gridView = Tablo.Hazirla(_grid, "Ürün adı, marka veya barkodla ara...", SeciliyiDuzenle, SeciliyiSil);
