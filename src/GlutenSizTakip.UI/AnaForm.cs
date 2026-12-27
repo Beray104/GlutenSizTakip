@@ -10,8 +10,8 @@ using GlutenSizTakip.UI.Ortak;
 namespace GlutenSizTakip.UI;
 
 /// <summary>
-/// Uygulamanın ana penceresi: solda gruplu yan menü, üstte başlık çubuğunda kayıt düğmeleri,
-/// ortada açık modül, altta kazasız gün serisi. Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
+/// Uygulamanın ana penceresi: solda gruplu yan menü, üstte başlık çubuğu,
+/// ortada açık modül ve başlık şeridi, altta kazasız gün serisi. Modüller (Öğün Günlüğü, Semptomlar...) ortadaki panele yüklenir.
 /// </summary>
 [DesignerCategory("Code")]
 public class AnaForm : FluentDesignForm
@@ -20,11 +20,9 @@ public class AnaForm : FluentDesignForm
     private readonly AccordionControl _menu = new();
     private readonly FluentDesignFormContainer _icerik = new();
     private readonly PanelControl _modulPaneli = new();
+    private readonly EkranBasligi _ekranBasligi = new();
+    private readonly Panel _baslikAlani = new();
     private readonly LabelControl _lblKazasizSeri = new();
-
-    private BarButtonItem _btnYeni = null!;
-    private BarButtonItem _btnDuzenle = null!;
-    private BarButtonItem _btnSil = null!;
 
     /// <summary>Hangi modül türü menüdeki hangi satıra karşılık geliyor (açık ekranı menüde işaretlemek için).</summary>
     private readonly Dictionary<Type, AccordionControlElement> _menuSatirlari = new();
@@ -46,7 +44,7 @@ public class AnaForm : FluentDesignForm
 
         Text = "GlutenSiz Takip";
         Size = new Size(1280, 800);
-        MinimumSize = new Size(1000, 640);
+        MinimumSize = new Size(1180, 740);
         StartPosition = FormStartPosition.CenterScreen;
         WindowState = FormWindowState.Maximized;
         IconOptions.SvgImage = Tema.Logo();   // sol üst köşe ve görev çubuğu   // menü ve grafikler için ekranın tamamı kullanılsın
@@ -54,16 +52,18 @@ public class AnaForm : FluentDesignForm
         YanMenuyuOlustur();
         BaslikCubugunuOlustur();
 
-        // --- Orta alan: açık modül ve altında kazasız gün serisi ---
+        // --- Orta alan: başlık şeridi, açık modül ve altında kazasız gün serisi ---
         _modulPaneli.Dock = DockStyle.Fill;
         _modulPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
         _lblKazasizSeri.Dock = DockStyle.Bottom;
         _lblKazasizSeri.AutoSizeMode = LabelAutoSizeMode.None;
         _lblKazasizSeri.Height = 28;
-        _lblKazasizSeri.Padding = new Padding(12, 0, 0, 0);
+        _lblKazasizSeri.Padding = new Padding(16, 0, 0, 0);
         _lblKazasizSeri.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        EkranBasliginiHazirla();
         _icerik.Dock = DockStyle.Fill;
         _icerik.Controls.Add(_modulPaneli);
+        _icerik.Controls.Add(_baslikAlani);
         _icerik.Controls.Add(_lblKazasizSeri);
 
         // Sıra önemli: önce doldurulan alan, sonra yan menü ve başlık çubuğu eklenir.
@@ -182,7 +182,7 @@ public class AnaForm : FluentDesignForm
         return satir;
     }
 
-    /// <summary>Başlık çubuğu: örnek veri menüsü, açık ekrana göre çalışan kayıt düğmeleri.</summary>
+    /// <summary>Başlık çubuğu: örnek veri menüsü, yenileme düğmesi.</summary>
     private void BaslikCubugunuOlustur()
     {
         // Demo araçları ana menüde yer kaplamasın diye başlık çubuğunda açılır menü olarak durur.
@@ -193,15 +193,35 @@ public class AnaForm : FluentDesignForm
         ornekVeri.AddItem(BaslikDugmesi("Örnek veri ekle", Ikonlar.Ekle, OrnekVeriEkle));
         ornekVeri.AddItem(BaslikDugmesi("Örnek veriyi sil", Ikonlar.Sil, OrnekVeriSil));
 
-        _btnYeni = BaslikDugmesi("Yeni", Ikonlar.Ekle, () => (_aktifModul as ICrudModul)?.YeniKayit());
-        _btnDuzenle = BaslikDugmesi("Düzenle", Ikonlar.Duzenle, () => (_aktifModul as ICrudModul)?.SeciliyiDuzenle());
-        _btnSil = BaslikDugmesi("Sil", Ikonlar.Sil, () => (_aktifModul as ICrudModul)?.SeciliyiSil());
         BarButtonItem btnYenile = BaslikDugmesi("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile());
 
-        // Sağa hizalı öğeler sağdan sola dizilir: ekranda soldan sağa "Örnek veri | Yeni Düzenle Sil Yenile" görünsün diye ters sırayla eklenir.
-        foreach (BarItem oge in new BarItem[] { btnYenile, _btnSil, _btnDuzenle, _btnYeni, ornekVeri })
-            _baslikCubugu.TitleItemLinks.Add(oge);
-        _baslikCubugu.TitleItemLinks[4].BeginGroup = true;   // Örnek veri ile Yeni arasına ayırıcı
+        // Sağa hizalı öğeler sağdan sola dizilir: ekranda "Örnek veri  Yenile" görünsün diye ters sırayla eklenir.
+        _baslikCubugu.TitleItemLinks.Add(btnYenile);
+        _baslikCubugu.TitleItemLinks.Add(ornekVeri);
+    }
+
+    /// <summary>Ekranların üstündeki yeşil şerit: açık ekranın adı ve kayıt düğmeleri (sağdan sola eklenir).</summary>
+    private void EkranBasliginiHazirla()
+    {
+        _baslikAlani.Dock = DockStyle.Top;
+        _baslikAlani.Height = LogicalToDeviceUnits(92);
+        _baslikAlani.Padding = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(8), LogicalToDeviceUnits(10), LogicalToDeviceUnits(4));
+        _baslikAlani.Controls.Add(_ekranBasligi);
+
+        _ekranBasligi.DugmeEkle("Yeni", Ikonlar.Ekle, true, () => KayitIslemi(m => m.YeniKayit()));
+        _ekranBasligi.DugmeEkle("Sil", Ikonlar.Sil, false, () => KayitIslemi(m => m.SeciliyiSil()));
+        _ekranBasligi.DugmeEkle("Düzenle", Ikonlar.Duzenle, false, () => KayitIslemi(m => m.SeciliyiDuzenle()));
+    }
+
+    /// <summary>Açık ekran kayıt işlemlerini destekliyorsa verilen işlemi onda çalıştırır.</summary>
+    private void KayitIslemi(Action<ICrudModul> islem)
+    {
+        try
+        {
+            if (_aktifModul is ICrudModul modul)
+                islem(modul);
+        }
+        catch (Exception ex) { Mesaj.Hata(ex); }
     }
 
     private BarButtonItem BaslikDugmesi(string metin, string svgResim, Action tiklaninca)
@@ -244,9 +264,9 @@ public class AnaForm : FluentDesignForm
             _modulPaneli.ResumeLayout();
 
             Text = $"GlutenSiz Takip – {modul.Baslik}";
+            _ekranBasligi.Goster(modul.Baslik, modul.Aciklama, dugmelerGorunsun: modul is ICrudModul);
             _lblKazasizSeri.Visible = modul is not DashboardModul;   // ana sayfada zaten halkada yazıyor
-            bool crud = modul is ICrudModul;
-            _btnYeni.Enabled = _btnDuzenle.Enabled = _btnSil.Enabled = crud;
+            _baslikAlani.Visible = modul is not DashboardModul;   // ana sayfanın kendi karşılama alanı var
 
             AcikEkraniVurgula();   // ana sayfadaki bir kutucukla açıldıysa da doğru satır vurgulansın
 
