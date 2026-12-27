@@ -1,13 +1,13 @@
 # Diyagramlar
 
-GlutenSiz Takip'in veritabanı (ER) ve sınıf (UML) diyagramları. Diyagramlar projedeki gerçek koddan ve migration anlık görüntüsünden (`GlutenSizContextModelSnapshot.cs`) çıkarıldı.
+GlutenSiz Takip'in veritabanı (ER), sınıf ve davranış (UML) diyagramları ile proje takvimi. Diyagramlar projedeki gerçek koddan ve migration anlık görüntüsünden (`GlutenSizContextModelSnapshot.cs`) çıkarıldı.
 
 Her diyagramın altında [Mermaid](https://mermaid.js.org/) kaynağı var; GitHub bu kaynağı doğrudan çizer, kod değişirse diyagram metin olarak güncellenebilir.
 
 
 ## ER diyagramı (veritabanı)
 
-Veritabanındaki 11 tablo ve aralarındaki ilişkiler. Tablolar EF Core Code-First ile C# sınıflarından üretildi; sütun türleri ve uzunlukları `TabloAyarlari.cs` içindeki Fluent API ayarlarından gelir.
+Veritabanındaki 12 tablo ve aralarındaki ilişkiler. Tablolar EF Core Code-First ile C# sınıflarından üretildi; sütun türleri ve uzunlukları `TabloAyarlari.cs` içindeki Fluent API ayarlarından gelir.
 
 | İlişki | Tür | Silme davranışı |
 |---|---|---|
@@ -120,6 +120,13 @@ erDiagram
         bit Favori
         nvarchar(60) MakaleKodu UK
         datetime2 OkunmaTarihi  "boş olabilir"
+    }
+    Kullanicilar {
+        int Id PK
+        nvarchar(50) Ad UK
+        datetime2 KayitTarihi
+        binary(32) SifreOzeti
+        binary(16) SifreTuzu
     }
 ```
 
@@ -268,6 +275,11 @@ classDiagram
         +string MakaleKodu
         +bool Favori
     }
+    class Kullanici {
+        +string Ad
+        +byte[] SifreOzeti
+        +byte[] SifreTuzu
+    }
 
     IEntity <|.. Urun
     IEntity <|.. Restoran
@@ -277,6 +289,7 @@ classDiagram
     IEntity <|.. Randevu
     IEntity <|.. SohbetMesaji
     IEntity <|.. MakaleDurumu
+    IEntity <|.. Kullanici
     IRaporlanabilir <|.. Takviye
     IRaporlanabilir <|.. Randevu
     Restoran "1" *-- "*" RestoranYorumu : yorumlar
@@ -317,7 +330,7 @@ classDiagram
     class GlutenSizContext {
         +DbSet~OgunKaydi~ Ogunler
         +DbSet~SemptomKaydi~ Semptomlar
-        +... 11 DbSet
+        +... 12 DbSet
         #OnConfiguring(options) void
         #OnModelCreating(builder) void
     }
@@ -407,7 +420,7 @@ classDiagram
 
 ## UML 5: Arayüz katmanı
 
-Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) yan menüden açılır. Kayıt ekleme, düzenleme ve silme olan ekranlar ayrıca `ICrudModul` arayüzünü uygular; başlık çubuğundaki Yeni/Düzenle/Sil düğmeleri bu arayüz üzerinden çalışır.
+Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) yan menüden açılır. Ana pencereden önce `GirisForm` gösterilir. Kayıt ekleme, düzenleme ve silme olan ekranlar ayrıca `ICrudModul` arayüzünü uygular; başlık çubuğundaki Yeni/Düzenle/Sil düğmeleri bu arayüz üzerinden çalışır.
 
 ![UML 5: Arayüz katmanı](uml-5-arayuz.png)
 
@@ -417,6 +430,15 @@ Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) ya
 ```mermaid
 classDiagram
     direction TB
+    class GirisForm {
+        -KullaniciServisi _servis
+        +Kullanici GirisYapan
+        -HazirlaAsync() Task
+        -DevamEtAsync() Task
+    }
+    class XtraForm {
+        <<DevExpress>>
+    }
     class FluentDesignForm {
         <<DevExpress>>
     }
@@ -454,6 +476,8 @@ classDiagram
     class TakvimModul
     class RestoranModul
 
+    XtraForm <|-- GirisForm
+    GirisForm ..> AnaForm : giriş başarılıysa açılır
     FluentDesignForm <|-- AnaForm
     XtraUserControl <|-- ModulBase
     AnaForm o-- ModulBase : açık modül
@@ -474,6 +498,272 @@ classDiagram
     ICrudModul <|.. TakviyeModul
     ICrudModul <|.. TakvimModul
     ICrudModul <|.. RestoranModul
+```
+
+</details>
+
+## UML 6: Ana sayfa kartları ve OOP örnekleri
+
+Üst sınıf `YuvarlakKart` kartın çerçevesini çizer; alt sınıflar yalnızca içini (`IcerikCiz`) override eder. `SeriHedefi` ve `SemptomHaftasi` birer **struct**; `SemptomHaftasi` `>`, `<` ve `+` operatörlerini **aşırı yükler**, `GunlukDurumListesi` güne sıra ya da tarihle ulaşan iki **indeksleyici** sunar.
+
+![UML 6: Ana sayfa kartları ve OOP örnekleri](uml-6-ana-sayfa.png)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+classDiagram
+    direction TB
+    class Panel {
+        <<WinForms>>
+    }
+    class YuvarlakKart {
+        #KenarRengi Color
+        #ZeminFircasi(alan) Brush
+        #OnPaint(e) void
+        #IcerikCiz(g, yol) void
+    }
+    class OzetKutusu {
+        +Goster(deger, detay, renk) void
+        #IcerikCiz(g, yol) void
+    }
+    class KarsilamaPaneli {
+        +event SeriTiklandi
+        +DugmeEkle(metin, ikon, islem) void
+        +Goster(seri, altMetin) void
+        #IcerikCiz(g, yol) void
+    }
+    class SeriHedefi {
+        <<struct>>
+        +int Gun
+        +int Hedef
+        +double Oran
+        +Hesapla(gun)$ SeriHedefi
+    }
+    class SemptomHaftasi {
+        <<struct>>
+        +int Sayi
+        +double OrtalamaSiddet
+        +operator>(a, b)$ bool
+        +operator<(a, b)$ bool
+        +operator+(hafta, gun)$ SemptomHaftasi
+    }
+    class GunlukDurumListesi {
+        <<sealed>>
+        +this[int sira] GunlukDurum
+        +this[DateTime tarih] GunlukDurum
+    }
+    class DashboardServisi {
+        +OzetGetir() DashboardOzeti
+        -HaftaOzeti(gunler, sonGun)$ SemptomHaftasi
+    }
+    class DashboardModul
+
+    Panel <|-- YuvarlakKart
+    YuvarlakKart <|-- OzetKutusu
+    YuvarlakKart <|-- KarsilamaPaneli
+    DashboardModul *-- "4" OzetKutusu
+    DashboardModul *-- KarsilamaPaneli
+    DashboardModul --> DashboardServisi
+    KarsilamaPaneli --> SeriHedefi
+    DashboardServisi ..> SemptomHaftasi : hesaplar
+    DashboardServisi ..> GunlukDurumListesi : oluşturur
+```
+
+</details>
+
+## UML 7: Kullanım senaryoları (Use-Case)
+
+Uygulamanın tek kullanıcısı vardır; internet servisleri ise yardımcı aktörlerdir. Bütün işlemler giriş yapıldıktan sonra açılır.
+
+![UML 7: Kullanım senaryoları (Use-Case)](uml-7-use-case.png)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart LR
+    K["👤<br/>Çölyak hastası<br/>(kullanıcı)"]
+    subgraph S["GlutenSiz Takip"]
+        direction TB
+        U1(["Hesap oluşturma ve giriş"])
+        U2(["Ana sayfada özeti görme"])
+        U3(["Öğün kaydetme"])
+        U4(["Semptom kaydetme"])
+        U5(["Tahlil sonuçlarını izleme"])
+        U6(["Takviye alımını işaretleme"])
+        U7(["Randevu planlama"])
+        U8(["Ürünü barkodla sorgulama"])
+        U9(["Etiketi fotoğrafla kontrol etme"])
+        U10(["Restoran riskini değerlendirme"])
+        U11(["Makale okuma"])
+        U12(["Asistana soru sorma"])
+        U13(["Sağlık raporunu PDF alma"])
+    end
+    G["🌐<br/>Google Gemini"]
+    O["🌐<br/>Open Food Facts"]
+    K --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9 & U10 & U11 & U12 & U13
+    U8 --- O
+    U9 --- G
+    U12 --- G
+```
+
+</details>
+
+## UML 8: Etkinlik diyagramı (Activity) – barkodla ürün kontrolü
+
+Barkod önce yerel veritabanında, yoksa Open Food Facts'te aranır. İnternetten gelen ürün kendiliğinden kaydedilmez; kullanıcı etiketle karşılaştırıp onaylar.
+
+![UML 8: Etkinlik diyagramı (Activity) – barkodla ürün kontrolü](uml-8-activity.png)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart TD
+    A((" ")) --> B(["Barkodu gir veya okut"])
+    B --> C(["Kayıtlı ürünlerde ara"])
+    C --> D{"Kayıtlı mı?"}
+    D -- "Evet" --> E(["Gluten durumunu göster"])
+    D -- "Hayır" --> F(["Open Food Facts'te ara"])
+    F --> G{"Bulundu mu?"}
+    G -- "Hayır" --> H(["'Kayıtlı değil' uyarısını göster"])
+    H --> I(["Kullanıcı etiketi okuyup ürünü elle girer"])
+    G -- "Evet" --> J(["Alerjen ve içindekileri tara"])
+    J --> K{"Gluten kaynağı var mı?"}
+    K -- "Var" --> L(["Gluten içerir"])
+    K -- "Eser miktar / riskli ifade" --> M(["Riskli"])
+    K -- "Yok, glutensiz etiketli" --> N(["Glutensiz"])
+    K -- "Yok, etiket de yok" --> O(["Bilinmiyor"])
+    L & M & N & O --> P(["Sonucu göster, etiketle karşılaştırmayı hatırlat"])
+    P --> Q{"Kullanıcı kaydetsin mi?"}
+    I --> R(["Ürünü veritabanına kaydet"])
+    Q -- "Evet" --> R
+    R --> E
+    E --> Z((("&nbsp;")))
+    Q -- "Hayır" --> Z
+    style A fill:#2E7D32
+    style Z fill:#2E7D32
+```
+
+</details>
+
+## UML 9: Sıralama diyagramı (Sequence) – giriş
+
+Uygulama açılınca veritabanı arka planda hazırlanır, sonra kullanıcı giriş yapar. Şifrenin kendisi hiçbir yerde saklanmaz; yalnızca özetler karşılaştırılır.
+
+![UML 9: Sıralama diyagramı (Sequence) – giriş](uml-9-sequence.png)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+sequenceDiagram
+    actor K as Kullanıcı
+    participant F as GirisForm
+    participant V as VeritabaniServisi
+    participant S as KullaniciServisi
+    participant O as SifreOzetleyici
+    participant R as Repository#lt;Kullanici#gt;
+    participant A as AnaForm
+    K->>F: Uygulamayı açar
+    F->>V: Hazirla()
+    V-->>F: Migration'lar uygulandı
+    F->>S: KayitliKullanici()
+    S->>R: Listele()
+    R-->>S: Kullanıcı
+    S-->>F: Kullanıcı
+    F-->>K: "Merhaba" ekranı
+    K->>F: Şifreyi yazar, Giriş yap
+    F->>S: GirisYap(ad, sifre)
+    S->>R: Listele()
+    R-->>S: Kullanıcı (özet, tuz)
+    S->>O: Dogrula(sifre, ozet, tuz)
+    O-->>S: doğru / yanlış
+    alt Şifre doğru
+        S-->>F: Kullanıcı
+        F->>A: Giriş başarılı, Program.cs ana pencereyi açar
+        A-->>K: Ana sayfa
+    else Ad veya şifre yanlış
+        S--xF: DogrulamaHatasi
+        F-->>K: "Kullanıcı adı veya şifre hatalı."
+    end
+```
+
+</details>
+
+## UML 10: Etkileşim diyagramı (Interaction) – asistana soru
+
+Nesnelerin asistana sorulan bir soruda birbirine gönderdiği mesajlar, numara sırasıyla. Gemini cevap veremezse kaydedilen soru geri silinir.
+
+![UML 10: Etkileşim diyagramı (Interaction) – asistana soru](uml-10-interaction.png)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+flowchart LR
+    K["👤 Kullanıcı"]
+    M["<u>:AsistanModul</u>"]
+    A["<u>:AsistanServisi</u>"]
+    R["<u>:Repository&lt;SohbetMesaji&gt;</u>"]
+    H["<u>:OgunServisi</u><br/><u>:SemptomServisi</u><br/><u>:TahlilServisi</u>"]
+    G["<u>:GeminiServisi</u>"]
+    K -- "1: soruyu yazar" --> M
+    M -- "2: SoruSorAsync(soru)" --> A
+    A -- "3: Ekle(soru)<br/>4: Listele() – geçmiş" --> R
+    A -- "5: son kayıtları al" --> H
+    A -- "6: SohbetEtAsync(talimat, mesajlar)" --> G
+    G -- "7: cevap" --> A
+    A -- "8: Ekle(cevap)" --> R
+    A -- "9: cevap mesajı" --> M
+    M -- "10: mesaj balonu" --> K
+```
+
+</details>
+
+## Proje takvimi (Gantt)
+
+Tarihler deponun commit geçmişinden alındı; 28 Aralık ve sonrası plandır.
+
+![Proje takvimi (Gantt)](gantt.png)
+
+<details>
+<summary>Mermaid kaynağı</summary>
+
+```mermaid
+%%{init: {"gantt": {"fontSize": 20, "sectionFontSize": 20, "barHeight": 32, "barGap": 6, "leftPadding": 210, "rightPadding": 60, "topPadding": 60}, "themeCSS": ".tick text{font-size:16px} .titleText{font-size:24px}"}}%%
+gantt
+    title GlutenSiz Takip proje takvimi (Aralık 2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %d.%m
+    tickInterval 2day
+    todayMarker off
+    section Altyapı
+    Entities, DataAccess, Business katmanları :2026-12-04, 1d
+    section Temel ekranlar
+    Öğün Günlüğü ve Semptom Takibi            :2026-12-05, 1d
+    Tahlil Takibi ve Ürün Kontrol             :2026-12-07, 1d
+    section Dış servisler
+    Open Food Facts ve Gemini asistan         :2026-12-08, 1d
+    Etiket fotoğrafı analizi                  :2026-12-09, 1d
+    section Özet ve rapor
+    Ana sayfa ve PDF sağlık raporu            :2026-12-10, 1d
+    section Ek modüller
+    Örnek veri ve Takviye takibi              :2026-12-12, 1d
+    Kontrol takvimi                           :2026-12-13, 1d
+    Restoranlar                               :2026-12-14, 1d
+    Makaleler                                 :2026-12-15, 2d
+    section Tasarım ve giriş
+    Yan menü, logo, tema ve grafikler         :2026-12-16, 3d
+    Giriş ekranı                              :2026-12-21, 6d
+    Yeni ana sayfa                            :2026-12-26, 2d
+    section Belgeleme ve teslim
+    README, ekran görüntüleri, ER ve UML      :2026-12-19, 2d
+    Kurulum dosyası ve yeni diyagramlar       :2026-12-27, 2d
+    Yazılı rapor                              :2026-12-28, 1d
+    Test ve sunum provası                     :2026-12-29, 1d
+    Sunum                                     :milestone, 2026-12-30, 0d
 ```
 
 </details>
