@@ -25,15 +25,17 @@
 | **Ürün Kontrol** | Barkodla ürün sorgulama ([Open Food Facts](https://world.openfoodfacts.org)), içindekiler listesinden gluten analizi, **etiket fotoğrafını yapay zekâyla okuma** |
 | **Öğün Günlüğü** | Öğün kaydı ve gluten kazası işaretleme |
 | **Semptomlar** | 1–5 şiddetle semptom kaydı, isteğe bağlı olarak bir öğünle ilişkilendirme |
+| **Yiyecek Analizi** | Yedikten sonraki 48 saat içinde semptom görülen yiyecekleri sayarak karşılaştırır, nedeniyle birlikte listeler |
 | **Tahliller** | tTG-IgA, ferritin, B12, D vitamini vb. sonuçlar; referans aralığı dışındakiler renkli, zaman içindeki değişim grafikte |
-| **Takviyeler** | Günlük takviye listesi, "bugün alındı" işareti ve saati geçenler için uyarı |
+| **Takviyeler** | Günlük takviye listesi, "bugün alındı" işareti; uygulama açıkken saati geçenler için **Windows bildirimi** |
 | **Takvim** | Doktor ve tahlil randevuları (DevExpress Scheduler) |
 | **Restoranlar** | Restoran yorumları ve **açıklamalı çapraz bulaş riski** hesabı (ortak fritöz, ayrı hazırlık alanı, semptom bildirimleri) |
+| **Çölyak Kartı** | Restoranda gösterilecek kart: Türkçe, İngilizce, Almanca, Fransızca ve İspanyolca; resim olarak kaydetme ve yazdırma |
 | **Makaleler** | Kaynaklı bilgilendirme yazıları, arama, okundu ve favori takibi |
 | **Asistan** | Kullanıcının kendi kayıtlarını bilen yapay zekâ sohbet asistanı (Google Gemini) |
 | **Sağlık Raporu (PDF)** | Doktora götürülecek özet rapor (DevExpress XtraReports) |
 
-Tablolu ekranlarda **Sil** düğmesi kutucukları açar; birden fazla kayıt seçilip tek onayla silinebilir. Referans dışı tahliller ve saati geçen takviyeler yan menüde sayıyla gösterilir.
+Tablolu ekranlarda **Sil** düğmesi kutucukları açar; birden fazla kayıt seçilip tek onayla silinebilir. **Excel** düğmesi listeyi arama ve sıralamasıyla `.xlsx` dosyasına aktarır. Referans dışı tahliller ve saati geçen takviyeler yan menüde sayıyla gösterilir.
 
 ## Ekran görüntüleri
 
@@ -59,6 +61,10 @@ Tablolu ekranlarda **Sil** düğmesi kutucukları açar; birden fazla kayıt se�
   <tr>
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/asistan.png"><img src="docs/ekran-goruntuleri/asistan.png" alt="Asistan"></a><br><b>Asistan</b><br><sub>Kullanıcının kayıtlarını bilen Gemini destekli sohbet</sub></td>
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/saglik-raporu.png"><img src="docs/ekran-goruntuleri/saglik-raporu.png" alt="Sağlık Raporu (PDF)"></a><br><b>Sağlık Raporu (PDF)</b><br><sub>Doktora götürülecek özet raporun ilk sayfası</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/yiyecek-analizi.png"><img src="docs/ekran-goruntuleri/yiyecek-analizi.png" alt="Yiyecek Analizi"></a><br><b>Yiyecek Analizi</b><br><sub>Semptomlardan önce sık yenen yiyecekler ve nedenleri</sub></td>
+    <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/colyak-karti.png"><img src="docs/ekran-goruntuleri/colyak-karti.png" alt="Çölyak Kartı"></a><br><b>Çölyak Kartı</b><br><sub>Restoranda gösterilecek kart, 5 dilde</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/giris.png"><img src="docs/ekran-goruntuleri/giris.png" alt="Giriş ekranı"></a><br><b>Giriş</b><br><sub>Şifreyle giriş; ilk açılışta hesap oluşturulur</sub></td>
@@ -101,13 +107,13 @@ ER diyagramı, UML diyagramları (sınıf, use-case, activity, sequence, interac
 | Kavram | Projede nerede |
 |---|---|
 | **Kapsülleme** | Varlıklarda `private` alan + kontrollü property (`SemptomKaydi.Siddet` 1–5 dışını, `KayitBase.Tarih` gelecek tarihi kabul etmez) |
-| **Kalıtım** | `OgunKaydi`, `SemptomKaydi`, `TahlilKaydi` → `abstract KayitBase`; `DogrulamaHatasi` → `Exception`; ekranlar → `ModulBase`; `OzetKutusu`, `KarsilamaPaneli`, `EkranBasligi` → `YuvarlakKart` |
+| **Kalıtım** | `OgunKaydi`, `SemptomKaydi`, `TahlilKaydi` → `abstract KayitBase`; `DogrulamaHatasi` → `Exception`; ekranlar → `ModulBase`; `OzetKutusu`, `KarsilamaPaneli`, `EkranBasligi`, `ColyakKarti` → `YuvarlakKart` |
 | **Çok biçimlilik** | `OzetGetir()` ve `ZorunluAlanlariKontrolEt()` override'ları; `KayitServisiBase<T>.Ekle()` türü bilmeden doğru doğrulamayı çağırır |
-| **Soyutlama / arayüz** | `IEntity`, `IRaporlanabilir`, `IRepository<T>`, `IYapayZekaServisi`, `ICrudModul`, `ITopluSilme` |
+| **Soyutlama / arayüz** | `IEntity`, `IRaporlanabilir`, `IRepository<T>`, `IYapayZekaServisi`, `ICrudModul`, `ITopluSilme`, `IExcelAktarim` |
 | **Generic yapılar** | `Repository<T> where T : class, IEntity`, `KayitServisiBase<T> where T : KayitBase` |
 | **Struct ve operatör aşırı yükleme** | `SeriHedefi`; `SemptomHaftasi` için `>`, `<` ve `+` |
 | **İndeksleyici** | `GunlukDurumListesi`: sıra numarasıyla ve tarihle erişim |
-| **Olaylar** | `ModulBase.VeriDegisti`, `SecimModu.SecimDegisti` |
+| **Olaylar** | `ModulBase.VeriDegisti`, `SecimModu.SecimDegisti`, `TakviyeHatirlatici.Tiklandi` |
 | **Özel hata yönetimi** | `DogrulamaHatasi`, `VeriErisimHatasi`, `DisServisHatasi`; arayüz hata türüne göre farklı mesaj gösterir |
 
 ## Kurulum ve çalıştırma
