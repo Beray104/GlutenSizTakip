@@ -38,11 +38,29 @@ public class AnaForm : FluentDesignForm
     private readonly Dictionary<Type, AccordionControlElement> _menuSatirlari = new();
 
     private ModulBase? _aktifModul;
+    private TakviyeHatirlatici? _hatirlatici;
 
     public AnaForm()
     {
         ArayuzuOlustur();
         Load += (_, _) => ModulAc(new DashboardModul());
+        Shown += (_, _) => HatirlaticiyiBaslat();
+        FormClosed += (_, _) => _hatirlatici?.Dispose();
+    }
+
+    /// <summary>Takviye saati gelince Windows bildirimi çıkar; bildirime tıklanınca Takviyeler ekranı öne gelir.</summary>
+    private void HatirlaticiyiBaslat()
+    {
+        _hatirlatici = new TakviyeHatirlatici();
+        _hatirlatici.Tiklandi += (_, _) =>
+        {
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Maximized;
+            Activate();
+            if (CanFocus)   // kayıt penceresi açıkken ekran değiştirilmez
+                ModulAc(new TakviyeModul());
+        };
+        _hatirlatici.Baslat();
     }
 
     private void ArayuzuOlustur()
