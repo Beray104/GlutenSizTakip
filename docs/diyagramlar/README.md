@@ -420,7 +420,7 @@ classDiagram
 
 ## UML 5: Arayüz katmanı
 
-Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) yan menüden açılır. Ana pencereden önce `GirisForm` gösterilir. Kayıt ekleme, düzenleme ve silme olan ekranlar ayrıca `ICrudModul` arayüzünü uygular; başlık çubuğundaki Yeni/Düzenle/Sil düğmeleri bu arayüz üzerinden çalışır.
+Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) yan menüden açılır. Ana pencereden önce `GirisForm` gösterilir. Kayıt ekleme, düzenleme ve silme olan ekranlar ayrıca `ICrudModul` arayüzünü uygular; başlık şeridindeki Yeni ve Düzenle düğmeleri bu arayüz üzerinden çalışır. Tablolu ekranlar `ITopluSilme` ile kutucukla seçilen birden fazla kaydı siler; tek kayıt silen Takvim yalnızca `ICrudModul` kullanır.
 
 ![UML 5: Arayüz katmanı](uml-5-arayuz.png)
 
@@ -449,10 +449,13 @@ classDiagram
         -AccordionControl _menu
         -ModulBase _aktifModul
         -ModulAc(modul) void
+        -KayitIslemi(islem) void
+        -SecilenleriSil() void
     }
     class ModulBase {
         <<abstract>>
         +string Baslik*
+        +string Aciklama
         +Yenile()* void
         +event VeriDegisti
         +event BaskaModulIstendi
@@ -464,6 +467,18 @@ classDiagram
         +YeniKayit() void
         +SeciliyiDuzenle() void
         +SeciliyiSil() void
+    }
+    class ITopluSilme {
+        <<interface>>
+        +GridView SilmeTablosu
+        +KayitAdi(satir) string
+        +KaydiSil(satir) void
+    }
+    class SecimModu {
+        <<sealed>>
+        +List~object~ Secilenler
+        +event SecimDegisti
+        +Bitir() void
     }
     class DashboardModul
     class AsistanModul
@@ -481,6 +496,9 @@ classDiagram
     FluentDesignForm <|-- AnaForm
     XtraUserControl <|-- ModulBase
     AnaForm o-- ModulBase : açık modül
+    AnaForm *-- EkranBasligi : başlık şeridi
+    AnaForm o-- SecimModu : silme sırasında
+    AnaForm ..> ITopluSilme
     ModulBase <|-- DashboardModul
     ModulBase <|-- AsistanModul
     ModulBase <|-- MakaleModul
@@ -498,15 +516,16 @@ classDiagram
     ICrudModul <|.. TakviyeModul
     ICrudModul <|.. TakvimModul
     ICrudModul <|.. RestoranModul
+    note for ITopluSilme "Takvim dışındaki altı<br/>kayıt ekranı uygular"
 ```
 
 </details>
 
-## UML 6: Ana sayfa kartları ve OOP örnekleri
+## UML 6: Kartlar ve OOP örnekleri
 
 Üst sınıf `YuvarlakKart` kartın çerçevesini çizer; alt sınıflar yalnızca içini (`IcerikCiz`) override eder. `SeriHedefi` ve `SemptomHaftasi` birer **struct**; `SemptomHaftasi` `>`, `<` ve `+` operatörlerini **aşırı yükler**, `GunlukDurumListesi` güne sıra ya da tarihle ulaşan iki **indeksleyici** sunar.
 
-![UML 6: Ana sayfa kartları ve OOP örnekleri](uml-6-ana-sayfa.png)
+![UML 6: Kartlar ve OOP örnekleri](uml-6-ana-sayfa.png)
 
 <details>
 <summary>Mermaid kaynağı</summary>
@@ -521,6 +540,12 @@ classDiagram
         #KenarRengi Color
         #ZeminFircasi(alan) Brush
         #OnPaint(e) void
+        #IcerikCiz(g, yol) void
+    }
+    class EkranBasligi {
+        #ZeminFircasi(alan) Brush
+        +DugmeEkle(metin, ikon, anaDugme, islem) SimpleButton
+        +Goster(baslik, aciklama, dugmeler) void
         #IcerikCiz(g, yol) void
     }
     class OzetKutusu {
@@ -560,6 +585,7 @@ classDiagram
     class DashboardModul
 
     Panel <|-- YuvarlakKart
+    YuvarlakKart <|-- EkranBasligi
     YuvarlakKart <|-- OzetKutusu
     YuvarlakKart <|-- KarsilamaPaneli
     DashboardModul *-- "4" OzetKutusu
@@ -757,7 +783,7 @@ gantt
     section Tasarım ve giriş
     Yan menü, logo, tema ve grafikler         :2026-12-16, 3d
     Giriş ekranı                              :2026-12-21, 6d
-    Yeni ana sayfa                            :2026-12-26, 2d
+    Ana sayfa ve tasarım yenileme             :2026-12-26, 2d
     section Belgeleme ve teslim
     README, ekran görüntüleri, ER ve UML      :2026-12-19, 2d
     Kurulum dosyası ve yeni diyagramlar       :2026-12-27, 2d
