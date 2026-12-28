@@ -168,7 +168,7 @@ public class SemptomDuzenleForm : XtraForm
         try
         {
             _cmbOgun.Properties.Items.Clear();
-            _cmbOgun.Properties.Items.Add(new ImageComboBoxItem("(Öğünle ilişkilendirme)", OgunYok));
+            _cmbOgun.Properties.Items.Add(new ImageComboBoxItem("(Öğünle ilişkilendirme)", (object)OgunYok));
 
             List<OgunKaydi> ogunler = _ogunServisi
                 .Listele(semptomZamani.AddHours(-OgunAramaSaati), semptomZamani)
@@ -179,7 +179,7 @@ public class SemptomDuzenleForm : XtraForm
             {
                 string kaza = o.GlutenKazasi ? "  ⚠ kaza" : "";
                 _cmbOgun.Properties.Items.Add(new ImageComboBoxItem(
-                    $"{o.Tarih:dd.MM HH:mm} · {o.OgunTipi.Metin()}: {o.Aciklama}{kaza}", o.Id));
+                    $"{o.Tarih:dd.MM HH:mm} · {o.OgunTipi.Metin()}: {o.Aciklama}{kaza}", (object)o.Id));   // object: int verilirse simge numarası sanılıyor
             }
         }
         catch (Exception ex)
