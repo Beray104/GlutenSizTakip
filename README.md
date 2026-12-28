@@ -20,7 +20,8 @@
 
 | Ekran | Ne yapar |
 |---|---|
-| **Ana Sayfa** | Kazasız gün serisi, haftalık semptomlar, referans dışı tahliller, bugünkü takviyeler ve sonraki randevu kutucukları; son 30 günün semptom şiddeti ve gluten kazaları grafiği |
+| **Giriş** | İlk açılışta hesap oluşturma, sonra şifreyle giriş; şifrenin kendisi değil PBKDF2 özeti saklanır |
+| **Ana Sayfa** | Hızlı ekleme düğmeleri, hedefli kazasız gün halkası, haftalık semptomlar, referans dışı tahliller, bugünkü takviyeler ve sonraki randevu kartları; son 30 günün semptom şiddeti ve gluten kazaları grafiği |
 | **Ürün Kontrol** | Barkodla ürün sorgulama ([Open Food Facts](https://world.openfoodfacts.org)), içindekiler listesinden gluten analizi, **etiket fotoğrafını yapay zekâyla okuma** |
 | **Öğün Günlüğü** | Öğün kaydı ve gluten kazası işaretleme |
 | **Semptomlar** | 1–5 şiddetle semptom kaydı, isteğe bağlı olarak bir öğünle ilişkilendirme |
@@ -32,6 +33,8 @@
 | **Asistan** | Kullanıcının kendi kayıtlarını bilen yapay zekâ sohbet asistanı (Google Gemini) |
 | **Sağlık Raporu (PDF)** | Doktora götürülecek özet rapor (DevExpress XtraReports) |
 
+Tablolu ekranlarda **Sil** düğmesi kutucukları açar; birden fazla kayıt seçilip tek onayla silinebilir. Referans dışı tahliller ve saati geçen takviyeler yan menüde sayıyla gösterilir.
+
 ## Ekran görüntüleri
 
 <sub>Görüntülerdeki kayıtlar uygulamanın <b>Örnek veri</b> özelliğiyle yüklenen deneme verileridir. Büyütmek için görsele tıklayın.</sub>
@@ -42,7 +45,7 @@
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/restoranlar.png"><img src="docs/ekran-goruntuleri/restoranlar.png" alt="Restoranlar"></a><br><b>Restoranlar</b><br><sub>Çapraz bulaş riski ve nedenleri, kontroller, yorumlar</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/ogun-gunlugu.png"><img src="docs/ekran-goruntuleri/ogun-gunlugu.png" alt="Öğün Günlüğü"></a><br><b>Öğün Günlüğü</b><br><sub>Tarih aralığına göre öğünler, gluten kazaları kırmızı</sub></td>
+    <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/ogun-gunlugu.png"><img src="docs/ekran-goruntuleri/ogun-gunlugu.png" alt="Öğün Günlüğü"></a><br><b>Öğün Günlüğü</b><br><sub>Tarih aralığına göre öğünler, gluten kazaları etiketli</sub></td>
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/semptomlar.png"><img src="docs/ekran-goruntuleri/semptomlar.png" alt="Semptomlar"></a><br><b>Semptomlar</b><br><sub>Şiddet yıldızlarla, ilişkili öğün ve dönem özeti</sub></td>
   </tr>
   <tr>
@@ -56,6 +59,10 @@
   <tr>
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/asistan.png"><img src="docs/ekran-goruntuleri/asistan.png" alt="Asistan"></a><br><b>Asistan</b><br><sub>Kullanıcının kayıtlarını bilen Gemini destekli sohbet</sub></td>
     <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/saglik-raporu.png"><img src="docs/ekran-goruntuleri/saglik-raporu.png" alt="Sağlık Raporu (PDF)"></a><br><b>Sağlık Raporu (PDF)</b><br><sub>Doktora götürülecek özet raporun ilk sayfası</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/ekran-goruntuleri/giris.png"><img src="docs/ekran-goruntuleri/giris.png" alt="Giriş ekranı"></a><br><b>Giriş</b><br><sub>Şifreyle giriş; ilk açılışta hesap oluşturulur</sub></td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -83,7 +90,7 @@ GlutenSizTakip.slnx
     └── GlutenSizTakip.Entities    → varlık sınıfları, enum'lar, özel hata sınıfı
 ```
 
-Veritabanının ER diyagramı ve katmanların UML sınıf diyagramları: **[docs/diyagramlar](docs/diyagramlar/README.md)**
+ER diyagramı, UML diyagramları (sınıf, use-case, activity, sequence, interaction) ve proje takvimi: **[docs/diyagramlar](docs/diyagramlar/README.md)**
 
 <p align="center">
   <a href="docs/diyagramlar/README.md"><img src="docs/diyagramlar/uml-1-kalitim.png" alt="UML: sağlık kayıtları ve kalıtım" width="560"></a>
@@ -94,10 +101,13 @@ Veritabanının ER diyagramı ve katmanların UML sınıf diyagramları: **[docs
 | Kavram | Projede nerede |
 |---|---|
 | **Kapsülleme** | Varlıklarda `private` alan + kontrollü property (`SemptomKaydi.Siddet` 1–5 dışını, `KayitBase.Tarih` gelecek tarihi kabul etmez) |
-| **Kalıtım** | `OgunKaydi`, `SemptomKaydi`, `TahlilKaydi` → `abstract KayitBase`; `DogrulamaHatasi` → `Exception`; ekranlar → `ModulBase` |
+| **Kalıtım** | `OgunKaydi`, `SemptomKaydi`, `TahlilKaydi` → `abstract KayitBase`; `DogrulamaHatasi` → `Exception`; ekranlar → `ModulBase`; `OzetKutusu`, `KarsilamaPaneli`, `EkranBasligi` → `YuvarlakKart` |
 | **Çok biçimlilik** | `OzetGetir()` ve `ZorunluAlanlariKontrolEt()` override'ları; `KayitServisiBase<T>.Ekle()` türü bilmeden doğru doğrulamayı çağırır |
-| **Soyutlama / arayüz** | `IEntity`, `IRaporlanabilir`, `IRepository<T>`, `IYapayZekaServisi` |
+| **Soyutlama / arayüz** | `IEntity`, `IRaporlanabilir`, `IRepository<T>`, `IYapayZekaServisi`, `ICrudModul`, `ITopluSilme` |
 | **Generic yapılar** | `Repository<T> where T : class, IEntity`, `KayitServisiBase<T> where T : KayitBase` |
+| **Struct ve operatör aşırı yükleme** | `SeriHedefi`; `SemptomHaftasi` için `>`, `<` ve `+` |
+| **İndeksleyici** | `GunlukDurumListesi`: sıra numarasıyla ve tarihle erişim |
+| **Olaylar** | `ModulBase.VeriDegisti`, `SecimModu.SecimDegisti` |
 | **Özel hata yönetimi** | `DogrulamaHatasi`, `VeriErisimHatasi`, `DisServisHatasi`; arayüz hata türüne göre farklı mesaj gösterir |
 
 ## Kurulum ve çalıştırma
@@ -122,7 +132,7 @@ Veritabanının ER diyagramı ve katmanların UML sınıf diyagramları: **[docs
    }
    ```
    Anahtar [Google AI Studio](https://aistudio.google.com/apikey) üzerinden ücretsiz alınabilir. `appsettings.local.json` `.gitignore`'da olduğu için depoya yüklenmez.
-4. **F5** ile çalıştırın. Veritabanı (`GlutenSizTakipDb`) ilk açılışta LocalDB üzerinde **otomatik oluşturulur** ve migration'lar uygulanır; elle bir şey yapmanız gerekmez.
+4. **F5** ile çalıştırın ve ilk açılışta bir kullanıcı adı ile şifre belirleyin. Veritabanı (`GlutenSizTakipDb`) ilk açılışta LocalDB üzerinde **otomatik oluşturulur** ve migration'lar uygulanır; elle bir şey yapmanız gerekmez.
 5. Denemek için üst çubuktaki **Örnek veri → Örnek veri ekle** ile hayalî kayıtlar yükleyebilirsiniz.
 
 > [!NOTE]
