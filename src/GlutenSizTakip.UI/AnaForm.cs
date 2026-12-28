@@ -114,7 +114,8 @@ public class AnaForm : FluentDesignForm
             ModulSatiri<DashboardModul>("Ana Sayfa", Ikonlar.AnaSayfa),
             ModulSatiri<UrunKontrolModul>("Ürün Kontrol", Ikonlar.Barkod),
             ModulSatiri<OgunGunluguModul>("Öğün Günlüğü", Ikonlar.Ogun),
-            ModulSatiri<SemptomTakibiModul>("Semptomlar", Ikonlar.Semptom)));
+            ModulSatiri<SemptomTakibiModul>("Semptomlar", Ikonlar.Semptom),
+            ModulSatiri<SupheliYiyecekModul>("Yiyecek Analizi", Ikonlar.Analiz)));
         _menu.Elements.Add(Grup("Sağlık",
             ModulSatiri<TahlilTakibiModul>("Tahliller", Ikonlar.Tahlil),
             ModulSatiri<TakviyeModul>("Takviyeler", Ikonlar.Takviye),

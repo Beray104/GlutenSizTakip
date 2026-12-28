@@ -29,6 +29,7 @@ public static class Ikonlar
     public const string Takvim = "svgimages/scheduling/calendar.svg";
     public const string Excel = "svgimages/export/exporttoxlsx.svg";
     public const string Kart = "svgimages/business%20objects/bo_contact.svg";
+    public const string Analiz = "svgimages/icon%20builder/actions_zoom.svg";
     public const string Resim = "svgimages/icon%20builder/actions_image.svg";
     public const string Yazdir = "svgimages/print/print.svg";
     public const string Uyari = "svgimages/status/warning.svg";
