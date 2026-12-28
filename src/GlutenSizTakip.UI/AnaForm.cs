@@ -120,6 +120,7 @@ public class AnaForm : FluentDesignForm
             ModulSatiri<TakvimModul>("Takvim", Ikonlar.Takvim)));
         _menu.Elements.Add(Grup("Dışarıda ve bilgi",
             ModulSatiri<RestoranModul>("Restoranlar", Ikonlar.Restoran),
+            ModulSatiri<ColyakKartiModul>("Çölyak Kartı", Ikonlar.Kart),
             ModulSatiri<MakaleModul>("Makaleler", Ikonlar.Makale)));
         _menu.Elements.Add(Grup("Yapay zekâ ve rapor",
             ModulSatiri<AsistanModul>("Asistan", Ikonlar.Asistan),

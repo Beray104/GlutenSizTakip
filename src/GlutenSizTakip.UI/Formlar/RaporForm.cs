@@ -128,28 +128,9 @@ public class RaporForm : XtraForm
 
     private void PdfKaydet()
     {
-        using var kaydet = new SaveFileDialog
-        {
-            Title = "Raporu PDF olarak kaydet",
-            Filter = "PDF dosyası (*.pdf)|*.pdf",
-            FileName = $"GlutenSizTakip_Rapor_{_dtBaslangic.DateTime:yyyyMMdd}-{_dtBitis.DateTime:yyyyMMdd}.pdf",
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
-        };
-        if (kaydet.ShowDialog(this) != DialogResult.OK)
-            return;
-
         using SaglikRaporu? rapor = RaporuHazirla();
-        if (rapor == null)
-            return;
-        try
-        {
-            rapor.ExportToPdf(kaydet.FileName);
-            if (Mesaj.Onay($"Rapor kaydedildi:\n{kaydet.FileName}\n\nŞimdi açılsın mı?"))
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(kaydet.FileName) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Mesaj.Hata(ex);
-        }
+        if (rapor != null)
+            DosyaKaydet.Pdf(this, "Raporu PDF olarak kaydet",
+                $"GlutenSizTakip_Rapor_{_dtBaslangic.DateTime:yyyyMMdd}-{_dtBitis.DateTime:yyyyMMdd}", yol => rapor.ExportToPdf(yol));
     }
 }
