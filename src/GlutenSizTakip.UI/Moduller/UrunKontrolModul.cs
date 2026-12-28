@@ -16,7 +16,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Barkod okuyucular klavye gibi çalışıp sonunda Enter gönderdiği için,
 /// okuyucuyla okutmak da elle yazıp Enter'a basmak da aynı sorguyu başlatır.
 /// </summary>
-public class UrunKontrolModul : ModulBase, ICrudModul, ITopluSilme
+public class UrunKontrolModul : ModulBase, ICrudModul, ITopluSilme, IExcelAktarim
 {
     private readonly UrunServisi _servis = new();
 
@@ -478,6 +478,8 @@ public class UrunKontrolModul : ModulBase, ICrudModul, ITopluSilme
         }
         DuzenlemeAc(secili.Id);
     }
+
+    public GridView ExcelTablosu => _gridView;
 
     // --- Toplu silme (ITopluSilme) ---
     public GridView SilmeTablosu => _gridView;

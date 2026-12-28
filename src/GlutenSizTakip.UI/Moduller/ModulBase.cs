@@ -53,6 +53,12 @@ public interface ICrudModul
     void SeciliyiSil();
 }
 
+/// <summary>Tablosu Excel'e aktarılabilen ekranlar bu arayüzü uygular; ana pencere "Excel" düğmesini buna göre gösterir.</summary>
+public interface IExcelAktarim
+{
+    DevExpress.XtraGrid.Views.Grid.GridView ExcelTablosu { get; }
+}
+
 /// <summary>
 /// Kayıtları tabloda listeleyen ve birden fazlasını birlikte silebilen ekranlar bu arayüzü uygular.
 /// Ana pencere hangi tür kaydın silindiğini bilmez; tabloyu seçim moduna alır, işaretlenenleri ekrana geri verir.

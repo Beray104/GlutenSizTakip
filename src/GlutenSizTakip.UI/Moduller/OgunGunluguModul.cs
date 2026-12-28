@@ -13,7 +13,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Öğün Günlüğü ekranı: seçilen tarih aralığındaki öğünleri listeler;
 /// ekleme, düzenleme ve silme işlemlerini OgunServisi üzerinden yapar.
 /// </summary>
-public class OgunGunluguModul : ModulBase, ICrudModul, ITopluSilme
+public class OgunGunluguModul : ModulBase, ICrudModul, ITopluSilme, IExcelAktarim
 {
     private readonly OgunServisi _servis = new();
     private readonly TarihFiltreCubugu _filtre = new();
@@ -103,6 +103,8 @@ public class OgunGunluguModul : ModulBase, ICrudModul, ITopluSilme
             VeriDegistiBildir();
         }
     }
+
+    public GridView ExcelTablosu => _gridView;
 
     // --- Toplu silme (ITopluSilme) ---
     public GridView SilmeTablosu => _gridView;

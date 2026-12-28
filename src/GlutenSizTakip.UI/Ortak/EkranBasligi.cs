@@ -84,7 +84,7 @@ public class EkranBasligi : YuvarlakKart
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
-        int genislik = Olcek(330), yukseklik = Olcek(34);
+        int genislik = Olcek(440), yukseklik = Olcek(34);
         _dugmeler.Bounds = new Rectangle(Width - genislik - Olcek(20), (Height - yukseklik) / 2, genislik, yukseklik);
     }
 }

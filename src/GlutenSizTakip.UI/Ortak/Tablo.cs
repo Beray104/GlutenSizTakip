@@ -59,6 +59,15 @@ public static class Tablo
         gorunum.Appearance.FocusedRow.BackColor = gorunum.Appearance.HideSelectionRow.BackColor = Tema.MenuZemini;
     }
 
+    /// <summary>Tabloyu ekranda göründüğü yazılarla (Türkçe durum adları, yıldızlar) .xlsx dosyasına yazar.</summary>
+    public static void ExceleYaz(GridView gorunum, string yol, string sayfaAdi) =>
+        gorunum.ExportToXlsx(yol, new DevExpress.XtraPrinting.XlsxExportOptionsEx
+        {
+            ExportType = DevExpress.Export.ExportType.WYSIWYG,
+            TextExportMode = DevExpress.XtraPrinting.TextExportMode.Text,
+            SheetName = sayfaAdi
+        });
+
     public static GridColumn Sutun(string alan, string baslik, int genislik) =>
         new() { FieldName = alan, Caption = baslik, Visible = true, Width = genislik };
 

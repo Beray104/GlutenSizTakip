@@ -15,7 +15,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Takviye Takibi ekranı: kullanılan takviyeler, bugün alınıp alınmadığı (tek tıkla işaretlenir)
 /// ve son 30 gündeki uyum oranı. Saati geçtiği hâlde alınmayanlar turuncu gösterilir.
 /// </summary>
-public class TakviyeModul : ModulBase, ICrudModul, ITopluSilme
+public class TakviyeModul : ModulBase, ICrudModul, ITopluSilme, IExcelAktarim
 {
     /// <summary>Tabloda bir satır (görünüm modeli): takviye bilgisi + bugünkü durum + uyum.</summary>
     private sealed class Satir
@@ -48,7 +48,7 @@ public class TakviyeModul : ModulBase, ICrudModul, ITopluSilme
     {
         _gridView = Tablo.Hazirla(_grid, "Takviyelerde ara (ör. demir, D vitamini)...", SeciliyiDuzenle, SeciliyiSil);
 
-        var tik = new RepositoryItemCheckEdit();
+        var tik = new RepositoryItemCheckEdit { DisplayValueChecked = "Evet", DisplayValueUnchecked = "Hayır" };   // Excel çıktısında görünen yazı
         tik.CheckBoxOptions.Style = DevExpress.XtraEditors.Controls.CheckBoxStyle.SvgCheckBox1;
         var ilerleme = new RepositoryItemProgressBar { ShowTitle = true, Minimum = 0, Maximum = 100, PercentView = true };
         _grid.RepositoryItems.AddRange(new RepositoryItem[] { tik, ilerleme });
@@ -198,6 +198,8 @@ public class TakviyeModul : ModulBase, ICrudModul, ITopluSilme
             VeriDegistiBildir();
         }
     }
+
+    public GridView ExcelTablosu => _gridView;
 
     // --- Toplu silme (ITopluSilme) ---
     public GridView SilmeTablosu => _gridView;

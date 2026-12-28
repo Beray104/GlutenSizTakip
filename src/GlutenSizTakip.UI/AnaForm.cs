@@ -24,6 +24,7 @@ public class AnaForm : FluentDesignForm
     private readonly Panel _baslikAlani = new();
 
     private SimpleButton[] _kayitDugmeleri = [];   // Yeni, Sil, Düzenle
+    private SimpleButton _btnExcel = null!;
     private SimpleButton _btnSecilenleriSil = null!;
     private SimpleButton _btnVazgec = null!;
     private SecimModu? _secim;   // silinecek kayıtlar işaretlenirken dolu
@@ -224,6 +225,7 @@ public class AnaForm : FluentDesignForm
             _ekranBasligi.DugmeEkle("Sil", Ikonlar.Sil, false, SilmeyiBaslat),
             _ekranBasligi.DugmeEkle("Düzenle", Ikonlar.Duzenle, false, () => KayitIslemi(m => m.SeciliyiDuzenle()))
         ];
+        _btnExcel = _ekranBasligi.DugmeEkle("Excel", Ikonlar.Excel, false, ExceleAktar);
         _btnSecilenleriSil = _ekranBasligi.DugmeEkle("Seçilenleri sil", Ikonlar.Sil, true, SecilenleriSil);
         _btnSecilenleriSil.Width = LogicalToDeviceUnits(170);
         _btnVazgec = _ekranBasligi.DugmeEkle("Vazgeç", Ikonlar.Geri, false, SecimiBitir);
@@ -261,8 +263,30 @@ public class AnaForm : FluentDesignForm
     private void SecimDugmeleriniGoster(bool secimAcik)
     {
         foreach (SimpleButton dugme in _kayitDugmeleri)
-            dugme.Visible = !secimAcik;
+            dugme.Visible = !secimAcik && _aktifModul is ICrudModul;
+        _btnExcel.Visible = !secimAcik && _aktifModul is IExcelAktarim;
         _btnSecilenleriSil.Visible = _btnVazgec.Visible = secimAcik;
+    }
+
+    /// <summary>Açık ekranın adını ve o ekranın desteklediği düğmeleri başlık şeridinde gösterir.</summary>
+    private void SeridiGuncelle(ModulBase modul)
+    {
+        SecimDugmeleriniGoster(false);
+        _ekranBasligi.Goster(modul.Baslik, modul.Aciklama, dugmelerGorunsun: modul is ICrudModul or IExcelAktarim);
+    }
+
+    /// <summary>Açık ekrandaki tabloyu göründüğü gibi (filtre ve sıralamasıyla) Excel dosyasına yazar.</summary>
+    private void ExceleAktar()
+    {
+        if (_aktifModul is not IExcelAktarim modul)
+            return;
+        if (modul.ExcelTablosu.DataRowCount == 0)
+        {
+            Mesaj.Uyari("Listede aktarılacak kayıt yok.");
+            return;
+        }
+        DosyaKaydet.Excel(this, "Listeyi Excel'e aktar", $"{_aktifModul.Baslik} {DateTime.Today:yyyy-MM-dd}",
+            yol => Tablo.ExceleYaz(modul.ExcelTablosu, yol, _aktifModul.Baslik));
     }
 
     private void SecimiBitir()
@@ -271,9 +295,8 @@ public class AnaForm : FluentDesignForm
             return;
         _secim.Bitir();
         _secim = null;
-        SecimDugmeleriniGoster(false);
         if (_aktifModul != null)
-            _ekranBasligi.Goster(_aktifModul.Baslik, _aktifModul.Aciklama, dugmelerGorunsun: _aktifModul is ICrudModul);
+            SeridiGuncelle(_aktifModul);
     }
 
     /// <summary>İşaretlenen kayıtları onay alıp siler; vazgeçilirse işaretler durur.</summary>
@@ -377,7 +400,7 @@ public class AnaForm : FluentDesignForm
             _modulPaneli.ResumeLayout();
 
             Text = $"GlutenSiz Takip – {modul.Baslik}";
-            _ekranBasligi.Goster(modul.Baslik, modul.Aciklama, dugmelerGorunsun: modul is ICrudModul);
+            SeridiGuncelle(modul);
             _baslikAlani.Visible = modul is not DashboardModul;   // ana sayfanın kendi karşılama alanı var
 
             AcikEkraniVurgula();   // ana sayfadaki bir kutucukla açıldıysa da doğru satır vurgulansın

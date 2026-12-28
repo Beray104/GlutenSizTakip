@@ -15,7 +15,7 @@ namespace GlutenSizTakip.UI.Moduller;
 /// Tahlil Takibi ekranı: üstte tahlil sonuçları (referans dışı olanlar renkli),
 /// altta seçili testin zaman içindeki değişimini ve referans aralığını gösteren grafik.
 /// </summary>
-public class TahlilTakibiModul : ModulBase, ICrudModul, ITopluSilme
+public class TahlilTakibiModul : ModulBase, ICrudModul, ITopluSilme, IExcelAktarim
 {
     private const string ReferansSutunu = "Referans";   // "13 – 150" biçiminde hesaplanan sütun
 
@@ -257,6 +257,8 @@ public class TahlilTakibiModul : ModulBase, ICrudModul, ITopluSilme
             VeriDegistiBildir();
         }
     }
+
+    public GridView ExcelTablosu => _gridView;
 
     // --- Toplu silme (ITopluSilme) ---
     public GridView SilmeTablosu => _gridView;
