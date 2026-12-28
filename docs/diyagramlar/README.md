@@ -420,7 +420,7 @@ classDiagram
 
 ## UML 5: Arayüz katmanı
 
-Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) yan menüden açılır. Ana pencereden önce `GirisForm` gösterilir. Kayıt ekleme, düzenleme ve silme olan ekranlar ayrıca `ICrudModul` arayüzünü uygular; başlık şeridindeki Yeni ve Düzenle düğmeleri bu arayüz üzerinden çalışır. Tablolu ekranlar `ITopluSilme` ile kutucukla seçilen birden fazla kaydı siler; tek kayıt silen Takvim yalnızca `ICrudModul` kullanır.
+Bütün ekranlar `abstract ModulBase`'den türer ve ana pencerede (`AnaForm`) yan menüden açılır. Ana pencereden önce `GirisForm` gösterilir. Kayıt ekleme, düzenleme ve silme olan ekranlar ayrıca `ICrudModul` arayüzünü uygular; başlık şeridindeki Yeni ve Düzenle düğmeleri bu arayüz üzerinden çalışır. Tablolu ekranlar `ITopluSilme` ile kutucukla seçilen birden fazla kaydı siler; tek kayıt silen Takvim yalnızca `ICrudModul` kullanır. Tablosu olan ekranlar `IExcelAktarim` ile listelerini Excel'e aktarır. `TakviyeHatirlatici` saati geçen takviyeleri Windows bildirimiyle hatırlatır.
 
 ![UML 5: Arayüz katmanı](uml-5-arayuz.png)
 
@@ -451,6 +451,7 @@ classDiagram
         -ModulAc(modul) void
         -KayitIslemi(islem) void
         -SecilenleriSil() void
+        -ExceleAktar() void
     }
     class ModulBase {
         <<abstract>>
@@ -480,8 +481,20 @@ classDiagram
         +event SecimDegisti
         +Bitir() void
     }
+    class IExcelAktarim {
+        <<interface>>
+        +GridView ExcelTablosu
+    }
+    class TakviyeHatirlatici {
+        <<sealed, IDisposable>>
+        +event Tiklandi
+        +Baslat() void
+        -KontrolEt() void
+    }
     class DashboardModul
     class AsistanModul
+    class ColyakKartiModul
+    class SupheliYiyecekModul
     class MakaleModul
     class UrunKontrolModul
     class OgunGunluguModul
@@ -499,9 +512,14 @@ classDiagram
     AnaForm *-- EkranBasligi : başlık şeridi
     AnaForm o-- SecimModu : silme sırasında
     AnaForm ..> ITopluSilme
+    AnaForm ..> IExcelAktarim
+    AnaForm *-- TakviyeHatirlatici : takviye bildirimi
     ModulBase <|-- DashboardModul
     ModulBase <|-- AsistanModul
     ModulBase <|-- MakaleModul
+    ModulBase <|-- ColyakKartiModul
+    ModulBase <|-- SupheliYiyecekModul
+    IExcelAktarim <|.. SupheliYiyecekModul
     ModulBase <|-- UrunKontrolModul
     ModulBase <|-- OgunGunluguModul
     ModulBase <|-- SemptomTakibiModul
@@ -517,6 +535,7 @@ classDiagram
     ICrudModul <|.. TakvimModul
     ICrudModul <|.. RestoranModul
     note for ITopluSilme "Takvim dışındaki altı<br/>kayıt ekranı uygular"
+    note for IExcelAktarim "Aynı altı ekran ve<br/>Yiyecek Analizi uygular"
 ```
 
 </details>
@@ -558,6 +577,18 @@ classDiagram
         +Goster(seri, altMetin) void
         #IcerikCiz(g, yol) void
     }
+    class ColyakKarti {
+        +Goster(metin, ad) void
+        +Ciz(g, alan) void
+        +ResimOlustur() Bitmap
+        #IcerikCiz(g, yol) void
+    }
+    class KartMetni {
+        <<record>>
+        +string Dil
+        +string Baslik
+        +IReadOnlyList~KartMetni~ Diller$
+    }
     class SeriHedefi {
         <<struct>>
         +int Gun
@@ -588,6 +619,8 @@ classDiagram
     YuvarlakKart <|-- EkranBasligi
     YuvarlakKart <|-- OzetKutusu
     YuvarlakKart <|-- KarsilamaPaneli
+    YuvarlakKart <|-- ColyakKarti
+    ColyakKarti --> KartMetni : seçilen dil
     DashboardModul *-- "4" OzetKutusu
     DashboardModul *-- KarsilamaPaneli
     DashboardModul --> DashboardServisi
@@ -625,10 +658,14 @@ flowchart LR
         U11(["Makale okuma"])
         U12(["Asistana soru sorma"])
         U13(["Sağlık raporunu PDF alma"])
+        U14(["Yiyecek analizini inceleme"])
+        U15(["Çölyak kartı hazırlama"])
+        U16(["Listeyi Excel'e aktarma"])
+        U17(["Takviye bildirimi alma"])
     end
     G["🌐<br/>Google Gemini"]
     O["🌐<br/>Open Food Facts"]
-    K --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9 & U10 & U11 & U12 & U13
+    K --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9 & U10 & U11 & U12 & U13 & U14 & U15 & U16 & U17
     U8 --- O
     U9 --- G
     U12 --- G
@@ -750,7 +787,7 @@ flowchart LR
 
 ## Proje takvimi (Gantt)
 
-Tarihler deponun commit geçmişinden alındı; 28 Aralık ve sonrası plandır.
+Tarihler deponun commit geçmişinden alındı; 29 Aralık ve sonrası plandır.
 
 ![Proje takvimi (Gantt)](gantt.png)
 
@@ -784,6 +821,7 @@ gantt
     Yan menü, logo, tema ve grafikler         :2026-12-16, 3d
     Giriş ekranı                              :2026-12-21, 6d
     Ana sayfa ve tasarım yenileme             :2026-12-26, 2d
+    Kart, Excel, yiyecek analizi, bildirim    :2026-12-28, 1d
     section Belgeleme ve teslim
     README, ekran görüntüleri, ER ve UML      :2026-12-19, 2d
     Kurulum dosyası ve yeni diyagramlar       :2026-12-27, 2d
