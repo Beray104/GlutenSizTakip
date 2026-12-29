@@ -122,7 +122,7 @@ public class AnaForm : FluentDesignForm
                 try { islem(); }
                 catch (Exception ex) { Mesaj.Hata(ex); }
             }
-            // İşlem satırı (rapor, örnek veri) ekran açmaz; vurgu açık ekranın satırına döner.
+            // İşlem satırı (rapor) ekran açmaz; vurgu açık ekranın satırına döner.
             if (!_menuSatirlari.ContainsValue(e.Element))
                 BeginInvoke(AcikEkraniVurgula);
         };
@@ -203,7 +203,7 @@ public class AnaForm : FluentDesignForm
         return satir;
     }
 
-    /// <summary>Tıklanınca bir işlem yapan menü satırı (ör. rapor penceresi, örnek veri).</summary>
+    /// <summary>Tıklanınca bir işlem yapan menü satırı (ör. rapor penceresi).</summary>
     private static AccordionControlElement IslemSatiri(string metin, string svgResim, Action tiklaninca)
     {
         var satir = new AccordionControlElement(ElementStyle.Item) { Text = metin, Tag = tiklaninca };
@@ -212,22 +212,30 @@ public class AnaForm : FluentDesignForm
         return satir;
     }
 
-    /// <summary>Başlık çubuğu: örnek veri menüsü, yenileme düğmesi.</summary>
+    /// <summary>Başlık çubuğu: yenileme düğmesi.</summary>
     private void BaslikCubugunuOlustur()
     {
-        // Demo araçları ana menüde yer kaplamasın diye başlık çubuğunda açılır menü olarak durur.
-        var ornekVeri = new BarSubItem { Caption = "Örnek veri", Alignment = BarItemLinkAlignment.Right, PaintStyle = BarItemPaintStyle.CaptionGlyph };
-        ornekVeri.ImageOptions.SvgImage = Ikonlar.Getir(Ikonlar.Makale);
-        ornekVeri.ImageOptions.SvgImageSize = new Size(16, 16);
-        _baslikCubugu.Items.Add(ornekVeri);
-        ornekVeri.AddItem(BaslikDugmesi("Örnek veri ekle", Ikonlar.Ekle, OrnekVeriEkle));
-        ornekVeri.AddItem(BaslikDugmesi("Örnek veriyi sil", Ikonlar.Sil, OrnekVeriSil));
+        _baslikCubugu.TitleItemLinks.Add(BaslikDugmesi("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile()));
+    }
 
-        BarButtonItem btnYenile = BaslikDugmesi("Yenile", Ikonlar.Yenile, () => _aktifModul?.Yenile());
+    /// <summary>
+    /// Ctrl+Shift+D: tanıtım için örnek veriyi ekler, zaten ekliyse siler.
+    /// Günlük kullanımda gerekmediği için ekranda düğmesi yoktur.
+    /// </summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData != (Keys.Control | Keys.Shift | Keys.D))
+            return base.ProcessCmdKey(ref msg, keyData);
 
-        // Sağa hizalı öğeler sağdan sola dizilir: ekranda "Örnek veri  Yenile" görünsün diye ters sırayla eklenir.
-        _baslikCubugu.TitleItemLinks.Add(btnYenile);
-        _baslikCubugu.TitleItemLinks.Add(ornekVeri);
+        try
+        {
+            if (new DenemeVerisiServisi().OrnekVeriVarMi())
+                OrnekVeriSil();
+            else
+                OrnekVeriEkle();
+        }
+        catch (Exception ex) { Mesaj.Hata(ex); }
+        return true;
     }
 
     /// <summary>Ekranların üstündeki yeşil şerit: açık ekranın adı ve kayıt düğmeleri (sağdan sola eklenir).</summary>
@@ -443,20 +451,14 @@ public class AnaForm : FluentDesignForm
 
     private void OrnekVeriEkle()
     {
-        var servis = new DenemeVerisiServisi();
-        if (servis.OrnekVeriVarMi())
-        {
-            Mesaj.Uyari("Örnek veri zaten eklenmiş. Yeniden eklemek için önce \"Örnek veriyi sil\" düğmesini kullanın.");
-            return;
-        }
         if (!Mesaj.Onay($"Son {DenemeVerisiServisi.GunSayisi} güne ait örnek öğün, semptom, tahlil, ürün, takviye, randevu ve hayalî restoran kayıtları eklenecek.\n" +
                         $"Kendi kayıtlarınız silinmez; örnek kayıtların notunda \"{DenemeVerisiServisi.Isaret}\" yazar ve " +
-                        "istediğiniz zaman \"Örnek veriyi sil\" ile kaldırılabilir.\n\nDevam edilsin mi?"))
+                        "istediğiniz zaman Ctrl+Shift+D ile kaldırılabilir.\n\nDevam edilsin mi?"))
             return;
 
         Cursor = Cursors.WaitCursor;
         DenemeVerisiSonucu sonuc;
-        try { sonuc = servis.Ekle(); }
+        try { sonuc = new DenemeVerisiServisi().Ekle(); }
         finally { Cursor = Cursors.Default; }
 
         AktifModuluYenile();
