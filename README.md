@@ -139,7 +139,7 @@ ER diyagramı, UML diyagramları (sınıf, use-case, activity, sequence, interac
    ```
    Anahtar [Google AI Studio](https://aistudio.google.com/apikey) üzerinden ücretsiz alınabilir. `appsettings.local.json` `.gitignore`'da olduğu için depoya yüklenmez.
 4. **F5** ile çalıştırın ve ilk açılışta bir kullanıcı adı ile şifre belirleyin. Veritabanı (`GlutenSizTakipDb`) ilk açılışta LocalDB üzerinde **otomatik oluşturulur** ve migration'lar uygulanır; elle bir şey yapmanız gerekmez.
-5. Denemek için üst çubuktaki **Örnek veri → Örnek veri ekle** ile hayalî kayıtlar yükleyebilirsiniz.
+5. Ekranları dolu görmek için ana pencerede **Ctrl+Shift+D** tuşlarına basıp onaylayın; hayalî örnek kayıtlar eklenir. Aynı kısayol örnek kayıtları siler, kendi kayıtlarınıza dokunmaz.
 
 > [!NOTE]
 > - Anahtar girilmezse uygulama yine çalışır; yalnızca Asistan ve "Fotoğrafla kontrol" devre dışı kalır.
