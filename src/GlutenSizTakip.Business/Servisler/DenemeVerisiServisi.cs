@@ -171,7 +171,8 @@ public class DenemeVerisiServisi
 
     /// <summary>
     /// Üç kontrol (yaklaşık 6 ay, 3 ay ve 1 hafta önce). Değerler glutensiz diyetle iyileşen bir hastayı yansıtır:
-    /// tTG-IgA yüksekten normale iner, ferritin / D vitamini / B12 / hemoglobin yükselir; ferritin hâlâ biraz düşük.
+    /// tTG-IgA yüksekten normale iner, ferritin / D vitamini / hemoglobin yükselir; ferritin hâlâ biraz düşük.
+    /// B12 bunlardan ayrı olarak yaklaşık ayda bir ölçülür ve dalgalı seyreder.
     /// </summary>
     private int TahlilleriEkle()
     {
@@ -181,8 +182,13 @@ public class DenemeVerisiServisi
             ("tTG-IgA", 0, 10, new[] { 64m, 22m, 8m }),
             ("Ferritin", 13, 150, new[] { 6m, 9m, 12m }),
             ("Hemoglobin", 12, 16, new[] { 10.9m, 11.8m, 12.6m }),
-            ("D vitamini (25-OH)", 30, 100, new[] { 12m, 24m, 33m }),
-            ("B12 vitamini", 200, 900, new[] { 168m, 245m, 320m })
+            ("D vitamini (25-OH)", 30, 100, new[] { 12m, 24m, 33m })
+        };
+
+        // B12 daha sık ölçülür: takviye aksadıkça düşen, düzenli alındıkça yükselen dalgalı bir seyir.
+        (int GunOnce, decimal Deger)[] b12Olcumleri =
+        {
+            (180, 168m), (150, 390m), (120, 240m), (90, 510m), (60, 330m), (32, 610m), (6, 450m)
         };
 
         int adet = 0;
@@ -190,20 +196,30 @@ public class DenemeVerisiServisi
         {
             foreach (var t in testler)
             {
-                var kayit = new TahlilKaydi
-                {
-                    Tarih = DateTime.Today.AddDays(-gunlerOnce[i]).AddHours(9),
-                    TestAdi = t.Test,
-                    Deger = t.Degerler[i],
-                    Birim = TahlilServisi.YayginTestler[t.Test],
-                    KullaniciNotu = Not()
-                };
-                kayit.ReferansAraligiAyarla(t.Alt, t.Ust);
-                _tahliller.Ekle(kayit);
+                TahlilEkle(gunlerOnce[i], t.Test, t.Degerler[i], t.Alt, t.Ust);
                 adet++;
             }
         }
+        foreach (var (gunOnce, deger) in b12Olcumleri)
+        {
+            TahlilEkle(gunOnce, "B12 vitamini", deger, 200, 900);
+            adet++;
+        }
         return adet;
+    }
+
+    private void TahlilEkle(int gunOnce, string test, decimal deger, decimal alt, decimal ust)
+    {
+        var kayit = new TahlilKaydi
+        {
+            Tarih = DateTime.Today.AddDays(-gunOnce).AddHours(9),
+            TestAdi = test,
+            Deger = deger,
+            Birim = TahlilServisi.YayginTestler[test],
+            KullaniciNotu = Not()
+        };
+        kayit.ReferansAraligiAyarla(alt, ust);
+        _tahliller.Ekle(kayit);
     }
 
     private int UrunleriEkle()

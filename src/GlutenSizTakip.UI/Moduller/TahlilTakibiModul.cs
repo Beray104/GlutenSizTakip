@@ -113,7 +113,7 @@ public class TahlilTakibiModul : ModulBase, ICrudModul, ITopluSilme, IExcelAktar
     {
         _grafik.Dock = DockStyle.Fill;
         _grafik.Legend.Visibility = DefaultBoolean.True;
-        _grafik.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Right;
+        _grafik.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.RightOutside;   // grafiğin dışında: son noktaları kapatmasın
         _grafik.Legend.AlignmentVertical = LegendAlignmentVertical.Top;
         _grafik.EmptyChartText.Text = "Grafiği görmek için listeden bir tahlil seçin";
     }
